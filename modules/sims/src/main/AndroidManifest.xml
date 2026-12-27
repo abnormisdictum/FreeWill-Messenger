@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- To leave the person's own number out of the people in a group. -->
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+</manifest>
