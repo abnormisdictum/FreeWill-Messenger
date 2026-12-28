@@ -14,7 +14,9 @@ import freewill.contracts.Outcome
 import freewill.contracts.Tool
 import freewill.contracts.View
 import freewill.contracts.keyOf
+import freewill.mcp.Mcp
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -77,6 +79,21 @@ class LauncherDeskTest {
         assertEquals(listOf("The robot is ready", "Your bill is 300"), ask("read_sms", "since" to "2 days").texts())
         assertEquals(listOf("The robot is ready"), ask("read_sms", "since" to "2 days", "until" to "5 hours").texts())
         assertEquals(emptyList<Any>(), ask("search_texts", "words" to "robot", "since" to "5 hours").texts())
+    }
+
+    /** The whole way of a message, as chats that began with 0.1.0 still write it. */
+    @Test fun `the older way of asking still works`() {
+        fun answer(values: String): JSONObject {
+            val mcp = Mcp("test", { name -> modules.toolbox.use { it.find(name) } }, { modules.toolbox.use { it.on(setOf(Ability.READ)) } }, desk::run)
+            return JSONObject(mcp.answer("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"read_sms","arguments":$values,"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}""")).getJSONObject("result")
+        }
+        fun count(values: String) = answer(values).getJSONObject("structuredContent").getJSONArray("texts").length()
+        assertEquals(1, count("""{"person":"Sam Smith","days":2}"""))
+        assertEquals(0, count("""{"person":"Sam Smith","days":1}"""))
+        assertEquals(2, count("""{"person":"","days":2}"""))
+        assertEquals(1, count("""{"days":1}"""))
+        assertEquals(2, count("{}"))
+        assertEquals("since goes first", 1, count("""{"days":2,"since":"5 hours"}"""))
     }
 
     @Test fun `nothing older than allowed, and nothing hidden, not even a name`() {
