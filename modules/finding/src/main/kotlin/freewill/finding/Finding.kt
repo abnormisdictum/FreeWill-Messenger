@@ -35,10 +35,39 @@ class Finding {
         return exact.ifEmpty { people.all.filter { " $wanted " in " ${simple(it.name)} " } }.ifEmpty { people(said, people) }
     }
 
+    /** The conversations with whomever [said] can mean, in groups: whose full name it is, who has all its words in the name, who has names that begin like it, and who has it anywhere. */
+    fun meant(said: String, talks: List<Talk>, people: People): List<List<Talk>> {
+        val wanted = simple(said).removePrefix("my ")
+        if (wanted.isEmpty()) return emptyList()
+        val groups = talks.groupBy { talk -> talk.numbers.minOfOrNull { fit(wanted, said, it, people.who(it)) } ?: Fit.NONE }
+        return (Fit.entries - Fit.NONE).mapNotNull(groups::get)
+    }
+
+    /** How well [wanted], which was [said], names the one with this [number], who may be a known [person]. */
+    private fun fit(wanted: String, said: String, number: String, person: Person?): Fit {
+        val names = listOfNotNull(person?.name, person?.relation, number).map(::simple)
+        val words = names.flatMap { it.split(' ') }
+        val sought = wanted.split(' ')
+        return when {
+            wanted in names || endOf(said) == endOf(number) -> Fit.FULL
+            words.containsAll(sought) -> Fit.WORDS
+            sought.all { part -> words.any { it.startsWith(part) } } -> Fit.BEGINS
+            names.any { wanted in it } || isIn(said, number) -> Fit.INSIDE
+            else -> Fit.NONE
+        }
+    }
+
+    private enum class Fit { FULL, WORDS, BEGINS, INSIDE, NONE }
+
+    /** Whether [said] is a part of [number]. */
+    private fun isIn(said: String, number: String): Boolean = numberIn(said)?.let { it in number.filter(Char::isDigit) } == true
+
+    /** The digits of [said] if it is a number or a part of one. The end of a number is the same with a country code and without. */
+    private fun numberIn(said: String): String? = endOf(said).filter(Char::isDigit).trimStart('0').takeIf { it.length >= 3 && said.none(Char::isLetter) }
+
     private fun <T> ranked(query: String, all: List<T>, textOf: (T) -> String): List<T> {
         val wanted = wordsOf(query)
-        // The end of a number is the same with a country code and without.
-        val number = endOf(query).filter(Char::isDigit).trimStart('0').takeIf { it.length >= 3 && query.none(Char::isLetter) }
+        val number = numberIn(query)
         return all.map { it to wordsOf(textOf(it)) }
             .filter { (one, words) -> wanted.isNotEmpty() && wanted.all { word -> words.any { it.startsWith(word) } } || number != null && number in textOf(one).filter(Char::isDigit) }
             .sortedBy { (_, words) -> wanted.count { it !in words } }.map { it.first }

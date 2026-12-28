@@ -5,6 +5,7 @@ import freewill.contracts.Outcome
 import freewill.contracts.People
 import freewill.contracts.Person
 import freewill.contracts.Problem
+import freewill.contracts.Talk
 import freewill.contracts.Why
 import freewill.contracts.canGetTexts
 import java.time.Instant
@@ -21,9 +22,12 @@ class Telling(private val zone: ZoneId = ZoneId.systemDefault()) {
         val told = found.takeLast(MOST_MESSAGES)
         if (told.isEmpty()) return Outcome(none, mapOf("texts" to emptyList<Any>()))
         val whom = told.groupingBy { people.name(it.talk.numbers) }.eachCount().entries.joinToString { (name, count) -> if (count == 1) name else "$name ($count)" }
-        val sentence = told.singleOrNull()?.let { "${whose(it, people)}: ${it.message.line.take(MOST_SPOKEN)}" } ?: "${told.size} messages: $whom."
+        val sentence = told.singleOrNull()?.let { "${whose(it, people)}: ${it.message.line.take(MOST_SPOKEN)}" } ?: if (found.size > told.size) "${told.size} of ${found.size} messages: $whom. For older ones, set until." else "${told.size} messages: $whom."
         return Outcome(sentence, mapOf("texts" to told.map { data(it, people) }) + if (found.size > told.size) mapOf("cut" to true) else emptyMap())
     }
+
+    /** With whom [talks] are, a few of them. */
+    fun names(talks: List<Talk>, people: People): String = talks.map { people.name(it.numbers) }.distinct().let { all -> all.take(MOST_NAMED).joinToString(" or ") + if (all.size > MOST_NAMED) " or others" else "" }
 
     private fun whose(one: Found, people: People) = if (one.message.mine) "You to ${people.name(one.talk.numbers)}" else people.name(one.message.from)
 

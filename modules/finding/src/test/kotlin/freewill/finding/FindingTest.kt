@@ -44,4 +44,18 @@ class FindingTest {
         assertEquals(listOf(2L, 4L), finding.who("sam", people).map { it.id })
         assertEquals(emptyList<Long>(), finding.who("", people).map { it.id })
     }
+
+    @Test fun `a part of a name finds everyone it can mean, the best first`() {
+        val all = People(listOf(person(1, "Sam Smith", "0701111111"), person(2, "Sam Smith, ABB automation", "0702222222"), person(3, "Samuel Smithson", "+46703333333"), person(4, "Eva Lind", "+46704444444", "Sister")))
+        fun meant(said: String) = finding.meant(said, talks, all).map { group -> group.map { it.thread } }
+        assertEquals(listOf(listOf(1L), listOf(2L), listOf(3L)), meant("Sam Smith"))
+        assertEquals(listOf(listOf(2L)), meant("smith abb"))
+        assertEquals(listOf(listOf(1L, 2L), listOf(3L)), meant("sam"))
+        assertEquals(listOf(listOf(4L)), meant("my sister"))
+        assertEquals(listOf(listOf(5L)), meant("airt"))
+        assertEquals(listOf(listOf(3L)), meant("ithso"))
+        assertEquals(listOf(listOf(4L)), meant("070-444 44 44"))
+        assertEquals(emptyList<Any>(), meant("bo"))
+        assertEquals(emptyList<Any>(), meant(" "))
+    }
 }

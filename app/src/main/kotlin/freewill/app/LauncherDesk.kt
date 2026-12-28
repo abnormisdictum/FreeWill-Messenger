@@ -9,6 +9,8 @@ import freewill.contracts.Outcome
 import freewill.contracts.People
 import freewill.contracts.Problem
 import freewill.contracts.Sim
+import freewill.contracts.Span
+import freewill.contracts.Talk
 import freewill.contracts.Theme
 import freewill.contracts.Tool
 import freewill.contracts.Waiting
@@ -39,9 +41,9 @@ class LauncherDesk(private val modules: Modules, private val post: PostDesk, pri
     }
 
     private fun work(tool: Tool, values: Map<String, String>): Outcome = when (tool.name) {
-        "unread_texts" -> tell(lately().filter { it.message.unread }, "There are no unread texts.")
-        "read_sms" -> read(values.getValue("person"), values.getValue("days"))
-        "search_texts" -> values.getValue("words").let { words -> tell(open(modules.texts.use { it.search(words, MOST) }).let { found -> modules.finding.use { it.messages(words, found) } }.reversed(), "No text of the last ${modules.choices().launcherDays} days says “$words”.") }
+        "unread_texts" -> tell(during(Span(0, Long.MAX_VALUE)).filter { it.message.unread }, "There are no unread texts.")
+        "read_sms" -> read(values.getValue("person"), span(values))
+        "search_texts" -> search(values.getValue("words"), span(values))
         "draft_text" -> draft(values)
         "send_sms" -> send(values)
         "send_later" -> sendLater(values)
@@ -57,21 +59,49 @@ class LauncherDesk(private val modules: Modules, private val post: PostDesk, pri
     /** [messages] as the launcher may see them. */
     private fun open(messages: List<Message>): List<Found> = Security.forLauncher(messages, modules.texts.use { it.talks() }, modules.choices(), System.currentTimeMillis()) { text -> modules.codes.use { it.isSecret(text) } }
 
-    private fun lately(): List<Found> = open(modules.texts.use { it.since(System.currentTimeMillis() - modules.choices().launcherDays * DAY_MS, MOST) }).sortedBy { it.message.at }
+    /** What came and went in [span], with everyone or only in [talks]. */
+    private fun during(span: Span, talks: List<Talk>? = null): List<Found> {
+        val open = Span(maxOf(span.since, System.currentTimeMillis() - modules.choices().launcherDays * DAY_MS), span.until)
+        return open(modules.texts.use { it.during(open, talks?.map(Talk::thread), MOST) })
+    }
+
+    private fun span(values: Map<String, String>): Span = modules.past.use { it.span(values.getValue("since"), values.getValue("until"), System.currentTimeMillis()) }
 
     private fun people(): People = modules.people.use { it.read() }
 
     private fun tell(found: List<Found>, none: String) = modules.telling.use { it.messages(found, people(), none) }
 
-    private fun read(person: String, days: String): Outcome {
-        val since = System.currentTimeMillis() - (days.toIntOrNull()?.coerceIn(1, modules.choices().launcherDays) ?: modules.choices().launcherDays) * DAY_MS
-        val all = lately().filter { it.message.at >= since }
-        if (person.isBlank()) return tell(all, "There are no texts from that time.")
+    private fun read(person: String, span: Span): Outcome {
+        if (person.isBlank()) return tell(during(span), "There are no texts from that time. ${limit()}")
         val people = people()
-        val meant = modules.finding.use { it.who(person, people) }
-        val numbers = (meant.flatMap { it.numbers }.map { it.value } + person).map(::endOf).toSet()
-        return tell(all.filter { one -> one.talk.numbers.any { endOf(it) in numbers } }, "There are no texts with $person from that time.")
+        val meant = meant(person, people)
+        if (meant.isEmpty()) return tell(emptyList(), "There is no conversation with anyone called “$person”.")
+        val groups = with(meant, span)
+        val told = tell(groups.firstOrNull().orEmpty(), "There are no texts with ${modules.telling.use { it.names(meant.flatten(), people) }} from that time. ${limit()}")
+        val others = groups.drop(1).flatten().map { it.talk }
+        return if (others.isEmpty()) told else told.copy(sentence = "${told.sentence}\n“$person” can also be ${modules.telling.use { it.names(others, people) }}. Use the full name for their texts.")
     }
+
+    /** Finds texts that say [words], and those with someone who is called so. */
+    private fun search(words: String, span: Span): Outcome {
+        if (words.isBlank()) throw Problem("Say which words to look for.", Why.BAD_REQUEST)
+        val saying = open(modules.texts.use { it.search(words, MOST) }).filter { it.message.at in span }
+        val ranked = modules.finding.use { it.messages(words, saying) }
+        val named = with(meant(words, people()), span).firstOrNull().orEmpty().reversed()
+        return tell((ranked + named).distinctBy { it.message.id }.reversed(), "No text of that time says “$words” or is with someone called so. ${limit()}")
+    }
+
+    /** The conversations that [said] can mean, the best fitting group first. Hidden ones aren't even named. */
+    private fun meant(said: String, people: People): List<List<Talk>> {
+        val secret = modules.choices().secret
+        val talks = modules.texts.use { it.talks() }.filter { it.key !in secret }
+        return modules.finding.use { it.meant(said, talks, people) }
+    }
+
+    /** What each group of [talks] has from the time [span], without the groups that have nothing. */
+    private fun with(talks: List<List<Talk>>, span: Span): List<List<Found>> = talks.map { during(span, it) }.filter { it.isNotEmpty() }
+
+    private fun limit() = "The user lets you see the last ${modules.choices().launcherDays} days."
 
     // Writing.
 

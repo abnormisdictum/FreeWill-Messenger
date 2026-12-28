@@ -17,6 +17,7 @@ import freewill.contracts.MessageId
 import freewill.contracts.Offer
 import freewill.contracts.Part
 import freewill.contracts.Problem
+import freewill.contracts.Span
 import freewill.contracts.Stage
 import freewill.contracts.Talk
 import java.io.IOException
@@ -28,7 +29,7 @@ class Texts(private val context: Context) {
 
     fun talks(): List<Talk> = reader.talks()
     fun messages(thread: Long, most: Int): List<Message> = reader.messages(thread, most)
-    fun since(since: Long, most: Int): List<Message> = reader.since(since, most)
+    fun during(span: Span, threads: List<Long>?, most: Int): List<Message> = reader.during(span, threads, most)
     fun search(words: String, most: Int): List<Message> = reader.search(words, most)
     fun one(id: MessageId): Message? = reader.one(id)
 
