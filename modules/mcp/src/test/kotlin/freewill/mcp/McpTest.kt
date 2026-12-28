@@ -81,4 +81,16 @@ class McpTest {
         outcome = { Outcome("x".repeat(100_000)) }
         assertEquals(-32603, errorOf(call("read_sms", JSONObject().put("person", "Sam").put("days", 3))))
     }
+
+    @Test fun `an optional value can be left out`() {
+        var given = emptyMap<String, String>()
+        val tool = Tool("read_sms", "Read", "Read.", listOf(Need("person", "name", optional = true), Need("since", "when")), Ability.READ, looks = true)
+        val some = Mcp("0.1.1", { tool }, { listOf(tool) }) { _, values -> given = values; Outcome("Done.") }
+        assertEquals("[\"since\"]", "${JSONObject(some.answer(request("tools/list"))).getJSONObject("result").getJSONArray("tools").getJSONObject(0).getJSONObject("inputSchema").getJSONArray("required")}")
+        some.answer(call("read_sms", JSONObject().put("since", "5 hours")))
+        assertEquals(mapOf("person" to "", "since" to "5 hours"), given)
+        some.answer(call("read_sms", JSONObject().put("since", "1 day").put("person", JSONObject.NULL)))
+        assertEquals(mapOf("person" to "", "since" to "1 day"), given)
+        assertTrue(JSONObject(some.answer(call("read_sms", JSONObject().put("person", "Sam")))).getJSONObject("result").getBoolean("isError"))
+    }
 }

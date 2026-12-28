@@ -27,6 +27,7 @@ import freewill.security.Security
 import freewill.settings.SettingsHandler
 import freewill.sims.Sims
 import freewill.texts.Texts
+import freewill.tools.Past
 import freewill.tools.Telling
 import freewill.tools.Toolbox
 import freewill.updates.Installer
@@ -61,6 +62,7 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, run: (
     val security = slot("Security") { Security(context) }
     val toolbox = slot("Tools") { Toolbox() }
     val telling = slot("Answers") { Telling() }
+    val past = slot("Times") { Past() }
     val github = slot("GitHub") { GitHub() }
     val releases = slot("Releases") { Releases(BuildConfig.VERSION_NAME, "https://api.github.com/repos/$REPOSITORY/releases/latest", "https://github.com/$REPOSITORY/releases/download/") { version -> "FreeWill-Messenger-$version.apk" } }
     val installer = slot("Installer") { Installer(context) }

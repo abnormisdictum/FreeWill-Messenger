@@ -13,6 +13,7 @@ import freewill.contracts.Message
 import freewill.contracts.MessageId
 import freewill.contracts.Piece
 import freewill.contracts.Problem
+import freewill.contracts.Span
 import freewill.contracts.Stage
 import freewill.contracts.Talk
 import freewill.contracts.Why
@@ -45,8 +46,12 @@ internal class Reader(private val resolver: ContentResolver) {
     /** The last [most] messages of [thread], the oldest first. */
     fun messages(thread: Long, most: Int): List<Message> = find("thread_id=$thread", "thread_id=$thread", most)
 
-    /** All messages that came or went after [since], [most] of them, the oldest first. */
-    fun since(since: Long, most: Int): List<Message> = find("${Sms.DATE}>$since", "${Mms.DATE}>${since / 1000}", most)
+    /** The last [most] messages that came or went in [span], in the conversations [threads] or in all; the oldest first. */
+    fun during(span: Span, threads: List<Long>?, most: Int): List<Message> {
+        val where = threads?.let { "thread_id IN (${it.joinToString()}) AND " }.orEmpty()
+        // Android keeps the time of messages with pictures in seconds.
+        return find("$where${Sms.DATE} BETWEEN ${span.since} AND ${span.until}", "$where${Mms.DATE} BETWEEN ${span.since / 1000} AND ${span.until / 1000}", most).filter { it.at in span }
+    }
 
     /** The last [most] messages with [words] in them, the oldest first. */
     fun search(words: String, most: Int): List<Message> {

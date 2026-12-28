@@ -16,6 +16,7 @@ import freewill.contracts.Piece
 import freewill.contracts.Problem
 import freewill.contracts.Signal
 import freewill.contracts.Source
+import freewill.contracts.Span
 import freewill.contracts.Start
 import freewill.contracts.Talk
 import freewill.contracts.View
@@ -273,7 +274,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
 
     /** The code that came within the last minutes, for the top of the list. */
     private fun lastCode(talks: List<Talk>): Code? {
-        val new = modules.texts.use { it.since(System.currentTimeMillis() - CODE_MS, PAGE) }.filterNot { it.mine }.sortedByDescending { it.at }
+        val new = modules.texts.use { it.during(Span(System.currentTimeMillis() - CODE_MS, Long.MAX_VALUE), null, PAGE) }.filterNot { it.mine }.sortedByDescending { it.at }
         return new.firstNotNullOfOrNull { message ->
             val digits = modules.codes.use { it.find(message.text) } ?: return@firstNotNullOfOrNull null
             talks.find { it.thread == message.thread }?.let { Code(digits, message, it) }

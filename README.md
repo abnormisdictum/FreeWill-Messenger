@@ -21,7 +21,7 @@ There is no RCS: Android lets only Google's and some makers' own apps use it. Me
 
 ## What the launcher may do
 
-Nothing, until you switch it on under the orange ring. Each ability has a switch of its own: see unread texts, read and search older ones as far back as you choose, write drafts, send, send to several people, mark as read, delete single texts, and change the theme. The launcher asks for your yes before it sends or deletes, what it sent is marked in orange, and *What it did* lists everything it asked for.
+Nothing, until you switch it on under the orange ring. Each ability has a switch of its own: see unread texts, read and search older ones as far back as you choose (by a part of a name, by words, or all of a time such as the last 5 hours), write drafts, send, send to several people, mark as read, delete single texts, and change the theme. The launcher asks for your yes before it sends or deletes, what it sent is marked in orange, and *What it did* lists everything it asked for.
 
 Login codes and the conversations you hide are never given to it, whatever is switched on.
 
