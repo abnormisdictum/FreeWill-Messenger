@@ -111,6 +111,17 @@ class LauncherDeskTest {
         assertEquals("m$id", "${last(2).id}")
     }
 
+    @Test fun `gives as many texts as asked for, and few when nothing is said`() {
+        repeat(60) { text(3, "Number $it", hoursAgo = 2) }
+        fun told(vararg values: Pair<String, String>) = ask("read_sms", *values).texts()
+        assertEquals((55..59).map { "Number $it" }, told("count" to "5"))
+        assertEquals((55..59).map { "Number $it" }, told("count" to "5", "person" to "airtel", "since" to "5 hours"))
+        assertEquals(10, told().size)
+        assertEquals("all of a time, as far as they fit", 40, told("since" to "5 hours").size)
+        assertEquals(40, told("count" to "500").size)
+        assertEquals(5, ask("search_texts", "words" to "Number", "count" to "5").texts().size)
+    }
+
     @Test fun `nothing older than allowed, and nothing hidden, not even a name`() {
         assertFalse("An old bill" in ask("read_sms", "since" to "2020-01-01").texts())
         choose(Choices(abilities = setOf(Ability.READ), secret = setOf(keyOf(listOf("+46702222222")))))

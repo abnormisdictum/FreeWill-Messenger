@@ -40,6 +40,7 @@ class ToolsTest {
         val many = telling.messages((1L..50).map { found(it, "Hi $it") }, people, "none")
         assertEquals(40, (many.data["texts"] as List<*>).size)
         assertEquals(true, many.data["cut"])
+        assertEquals("never more than fit", 40, (telling.messages((1L..50).map { found(it, "Hi") }, people, "none", most = 500).data["texts"] as List<*>).size)
         assertEquals("s50", ((many.data["texts"] as List<*>).last() as Map<*, *>)["id"])
         assertEquals("none", telling.messages(emptyList(), people, "none").sentence)
     }

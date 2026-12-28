@@ -43,8 +43,8 @@ class LauncherDesk(private val modules: Modules, private val post: PostDesk, pri
 
     private fun work(tool: Tool, values: Map<String, String>): Outcome = when (tool.name) {
         "unread_texts" -> tell(during(Span(0, Long.MAX_VALUE)).filter { it.message.unread }, "There are no unread texts.")
-        "read_sms" -> read(values.getValue("person"), span(values))
-        "search_texts" -> search(values.getValue("words"), span(values))
+        "read_sms" -> read(values.getValue("person"), span(values), most(values))
+        "search_texts" -> search(values.getValue("words"), span(values), most(values))
         "draft_text" -> draft(values)
         "send_sms" -> send(values)
         "send_later" -> sendLater(values)
@@ -70,28 +70,30 @@ class LauncherDesk(private val modules: Modules, private val post: PostDesk, pri
 
     private fun span(values: Map<String, String>): Span = modules.past.use { it.span(values.getValue("since").ifBlank { daysAgo(values["days"].orEmpty()) }, values.getValue("until"), System.currentTimeMillis()) }
 
+    private fun most(values: Map<String, String>): Int = modules.telling.use { it.most(values.getValue("count"), timed = listOf("since", "until", "days").any { time -> !values[time].isNullOrBlank() }) }
+
     private fun people(): People = modules.people.use { it.read() }
 
-    private fun tell(found: List<Found>, none: String) = modules.telling.use { it.messages(found, people(), none) }
+    private fun tell(found: List<Found>, none: String, most: Int = MOST) = modules.telling.use { it.messages(found, people(), none, most) }
 
-    private fun read(person: String, span: Span): Outcome {
-        if (person.isBlank()) return tell(during(span), "There are no texts from that time. ${limit()}")
+    private fun read(person: String, span: Span, most: Int): Outcome {
+        if (person.isBlank()) return tell(during(span), "There are no texts from that time. ${limit()}", most)
         val people = people()
         val meant = meant(person, people)
         if (meant.isEmpty()) return tell(emptyList(), "There is no conversation with anyone called “$person”.")
         val groups = with(meant, span)
-        val told = tell(groups.firstOrNull().orEmpty(), "There are no texts with ${modules.telling.use { it.names(meant.flatten(), people) }} from that time. ${limit()}")
+        val told = tell(groups.firstOrNull().orEmpty(), "There are no texts with ${modules.telling.use { it.names(meant.flatten(), people) }} from that time. ${limit()}", most)
         val others = groups.drop(1).flatten().map { it.talk }
         return if (others.isEmpty()) told else told.copy(sentence = "${told.sentence}\n“$person” can also be ${modules.telling.use { it.names(others, people) }}. Use the full name for their texts.")
     }
 
     /** Finds texts that say [words], and those with someone who is called so. */
-    private fun search(words: String, span: Span): Outcome {
+    private fun search(words: String, span: Span, most: Int): Outcome {
         if (words.isBlank()) throw Problem("Say which words to look for.", Why.BAD_REQUEST)
         val saying = open(modules.texts.use { it.search(words, MOST) }).filter { it.message.at in span }
         val ranked = modules.finding.use { it.messages(words, saying) }
         val named = with(meant(words, people()), span).firstOrNull().orEmpty().reversed()
-        return tell((ranked + named).distinctBy { it.message.id }.reversed(), "No text of that time says “$words” or is with someone called so. ${limit()}")
+        return tell((ranked + named).distinctBy { it.message.id }.reversed(), "No text of that time says “$words” or is with someone called so. ${limit()}", most)
     }
 
     /** The conversations that [said] can mean, the best fitting group first. Hidden ones aren't even named. */
