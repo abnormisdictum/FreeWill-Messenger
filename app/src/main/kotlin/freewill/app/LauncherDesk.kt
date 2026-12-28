@@ -65,7 +65,9 @@ class LauncherDesk(private val modules: Modules, private val post: PostDesk, pri
         return open(modules.texts.use { it.during(open, talks?.map(Talk::thread), MOST) })
     }
 
-    private fun span(values: Map<String, String>): Span = modules.past.use { it.span(values.getValue("since"), values.getValue("until"), System.currentTimeMillis()) }
+    private fun daysAgo(days: String) = if (days.isEmpty()) "" else "$days days"
+
+    private fun span(values: Map<String, String>): Span = modules.past.use { it.span(values.getValue("since").ifBlank { daysAgo(values["days"].orEmpty()) }, values.getValue("until"), System.currentTimeMillis()) }
 
     private fun people(): People = modules.people.use { it.read() }
 
