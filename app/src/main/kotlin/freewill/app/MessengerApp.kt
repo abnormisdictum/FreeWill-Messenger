@@ -16,7 +16,7 @@ class MessengerApp : Application(), Answerer, SignalListener {
     val modules: Modules by lazy { Modules(this, view) { tool, values -> desk.run(tool, values) } }
     private val post by lazy { PostDesk(modules) }
     private val desk by lazy { LauncherDesk(modules, post, orchestrator::changedByLauncher) }
-    val orchestrator: Orchestrator by lazy { Orchestrator(this, modules, view, post, screens).also(Orchestrator::start) }
+    val orchestrator: Orchestrator by lazy { modules.logbook.use { it.watchCrashes() }; Orchestrator(this, modules, view, post, screens).also(Orchestrator::start) }
 
     override fun on(signal: Signal, done: () -> Unit) = orchestrator.receive(signal, done)
 

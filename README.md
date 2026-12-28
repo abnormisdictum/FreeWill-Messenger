@@ -63,6 +63,7 @@ In some countries Google Play Protect stops the installation of any app that can
 | `mcp` | Reads and writes the messages |
 | `tools` | Says what the launcher can ask for, and words the answers |
 | `diary` | Lists what the launcher did |
+| `logbook` | Keeps the debug log, which you can share yourself |
 | `github` | The only way to the internet, and only to GitHub |
 | `updates` | Reads which version is the newest, and hands its APK to Android |
 

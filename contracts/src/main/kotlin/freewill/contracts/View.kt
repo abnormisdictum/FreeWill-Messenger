@@ -1,6 +1,6 @@
 package freewill.contracts
 
-enum class Page { WELCOME, MESSAGES, TALK, NEW, ABOUT, SETTINGS, LOOK, LAUNCHER, SECRET, DEEDS }
+enum class Page { WELCOME, MESSAGES, TALK, NEW, ABOUT, SETTINGS, LOOK, LAUNCHER, SECRET, DEEDS, LOG }
 
 /** A short word about what happened. */
 data class Notice(val text: String)
@@ -52,6 +52,8 @@ data class View(
     /** The SIM that Android texts with; null when it asks every time. */
     val usualSim: Sim? = null,
     val deeds: List<Deed> = emptyList(),
+    /** The last lines of the debug log. */
+    val log: String = "",
     val notice: Notice? = null,
     /** A newer version of this app, while the person is asked about it. */
     val update: Update? = null,
@@ -106,6 +108,8 @@ sealed interface Event {
     data class Choose(val choices: Choices) : Event
     data object ReadNotice : Event
     data object ClearDeeds : Event
+    data object ShareLog : Event
+    data object ClearLog : Event
     data object LookForUpdate : Event
     data object TakeUpdate : Event
     /** Not now: also stops one that is on its way. */

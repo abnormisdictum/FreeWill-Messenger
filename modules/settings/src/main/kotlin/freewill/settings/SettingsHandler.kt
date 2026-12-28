@@ -22,6 +22,7 @@ class SettingsHandler(context: Context) {
         secret = lines("secret"),
         lookEvery = store.getInt("lookEvery", 0),
         nextLook = store.getLong("nextLook", 0),
+        verbose = store.getBoolean("verbose", USUAL.verbose),
     )
 
     fun write(choices: Choices) = store.edit().run {
@@ -37,6 +38,7 @@ class SettingsHandler(context: Context) {
         putStringSet("secret", choices.secret)
         putInt("lookEvery", choices.lookEvery)
         putLong("nextLook", choices.nextLook)
+        putBoolean("verbose", choices.verbose)
         apply()
     }
 

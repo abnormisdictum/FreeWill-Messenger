@@ -125,6 +125,7 @@ private fun PageOnScreen(view: View, written: Written, search: MutableState<Stri
         Page.LAUNCHER -> LauncherPage(view, on)
         Page.SECRET -> SecretPage(view, on)
         Page.DEEDS -> DeedsPage(view, on)
+        Page.LOG -> LogPage(view, on)
     }
 }
 

@@ -46,12 +46,12 @@ class Results : BroadcastReceiver() {
         val about = intent.data?.schemeSpecificPart?.split('/') ?: return
         val id = MessageId.of(about[0]) ?: return
         val (part, of) = about[1].toInt() to about[2].toInt()
-        val went = resultCode == Activity.RESULT_OK
+        val trouble = if (resultCode == Activity.RESULT_OK) null else if (intent.action == SENT) textTrouble(resultCode, intent) else letterTrouble(resultCode, intent)
         when (intent.action) {
-            SENT -> pass(context, Signal.Left(id, went, part == of - 1))
+            SENT -> pass(context, Signal.Left(id, trouble, part == of - 1))
             REACHED -> if (isThere(intent)) pass(context, Signal.Reached(id))
-            POSTED -> pass(context, Signal.Posted(id, went, intent.getByteArrayExtra(SmsManager.EXTRA_MMS_DATA)))
-            FETCHED -> pass(context, Signal.Fetched(id, went, "$id.come", simOf(intent)))
+            POSTED -> pass(context, Signal.Posted(id, trouble, intent.getByteArrayExtra(SmsManager.EXTRA_MMS_DATA)))
+            FETCHED -> pass(context, Signal.Fetched(id, trouble, "$id.come", simOf(intent)))
         }
     }
 

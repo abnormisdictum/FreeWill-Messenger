@@ -78,7 +78,7 @@ private fun Head(talk: Talk, view: View, on: (Event) -> Unit) = Row(Modifier.fil
         }
     }
     talk.numbers.singleOrNull()?.takeIf { talk.canAnswer }?.let { number -> RoundButton(Icons.phone, "Call") { on(Event.Call(number)) } }
-    RoundButton(Icons.gear, "About this conversation") { on(Event.Go(Page.ABOUT)) }
+    RoundButton(Icons.about, "About this conversation") { on(Event.Go(Page.ABOUT)) }
 }
 
 @Composable

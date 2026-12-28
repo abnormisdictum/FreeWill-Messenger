@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], application = android.app.Application::class)
 class SlotTest {
     private var made = 0
-    private val slot = Slot("Test", {}) { "module".also { made++ } }
+    private val slot = Slot("Test", {}, make = { "module".also { made++ } })
 
     private fun fail() = assertThrows(Problem::class.java) { slot.use { error("fault") } }
 

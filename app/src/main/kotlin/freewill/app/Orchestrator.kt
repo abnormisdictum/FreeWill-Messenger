@@ -3,7 +3,6 @@ package freewill.app
 import android.content.Context
 import android.net.Uri
 import android.os.Build
-import android.util.Log
 import freewill.contracts.Choices
 import freewill.contracts.Code
 import freewill.contracts.Draft
@@ -139,6 +138,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
 
     /** Does what the person wants. What they type and choose shows at once; the rest is done in turn. */
     fun on(event: Event) {
+        if (event !is Event.Write && event !is Event.Search && event !is Event.FindPeople) modules.detail("The person: ${event.javaClass.simpleName}${(event as? Event.Go)?.page ?: ""}")
         when (event) {
             is Event.Search -> { view.update { it.copy(query = event.query) }; search { look(event.query) } }
             is Event.FindPeople -> search { view.update { now -> now.copy(offered = modules.finding.use { it.people(event.query, now.people) }) } }
@@ -183,6 +183,8 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
             is Event.ShowNotifications -> modules.links.use { it.notifications() }
             is Event.Choose -> choose(view.value.choices) // something newer may have been chosen since
             Event.ReadNotice -> view.update { it.copy(notice = null) }
+            Event.ShareLog -> modules.logbook.use { it.share() }
+            Event.ClearLog -> { modules.logbook.use { it.clear() }; seeLog() }
             Event.ClearDeeds -> { modules.diary.use { it.clear() }; seeDeeds() }
             Event.LookForUpdate -> { say("Asking GitHub."); if (updates.look()) view.update { it.copy(notice = null) } else say("You have the newest version.") }
             Event.TakeUpdate -> updating = run { updates.install() }
@@ -197,6 +199,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
         if (page == Page.NEW) return new("", emptyList())
         view.update { it.at(if (page == Page.MESSAGES) listOf(page) else it.trail - page + page) }
         if (page == Page.DEEDS) seeDeeds()
+        if (page == Page.LOG) seeLog()
     }
 
     private fun back() {
@@ -211,6 +214,8 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     private fun letGo(trail: List<Page>) { if (view.value.page == Page.NEW && Page.NEW !in trail) modules.pictures.use { it.drop(view.value.attached) } }
 
     private fun seeDeeds() = modules.diary.use { diary -> view.update { it.copy(deeds = diary.read()) } }
+
+    private fun seeLog() = modules.logbook.use { log -> view.update { it.copy(log = log.latest(MOST_LOG)) } }
 
     /** Opens [talk] with its draft, or with [text] to send, at the message [to] or else at the end. */
     private fun open(talk: Talk, text: String = "", to: Message? = null) {
@@ -246,6 +251,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
 
     private fun read() {
         val talks = modules.texts.use { it.talks() }.let { begun(it) + it }
+        modules.detail("${talks.size} conversations, the last one failed: ${talks.firstOrNull()?.failed}")
         view.update { now -> now.copy(talks = talks, code = lastCode(talks), talk = now.talk?.let { open -> talks.find { it.thread == open.thread } ?: open }) }
         readTalk()
     }
@@ -267,6 +273,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     private fun show(messages: List<Message>) {
         val now = System.currentTimeMillis()
         val theirs = messages.filterNot { it.mine }
+        modules.detail("Shows ${messages.size} messages. The last: ${messages.takeLast(3).joinToString { "${it.id} ${it.stage}" }}")
         val meetings = modules.dates.use { dates -> theirs.mapNotNull { one -> dates.find(one.text, one.at, now)?.let { one.id to it } }.toMap() }
         val codes = modules.codes.use { codes -> theirs.mapNotNull { one -> codes.find(one.text)?.let { one.id to it } }.toMap() }
         view.update { it.copy(messages = messages, hasOlder = messages.size >= most, meetings = meetings, codes = codes, byLauncher = modules.marks.use { marks -> marks.all() }) }
@@ -387,14 +394,16 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     } catch (stopped: CancellationException) {
         throw stopped
     } catch (problem: Problem) {
+        modules.detail("Told the person: ${problem.why}, from ${problem.stackTrace.firstOrNull()}")
         say(problem.message)
     } catch (fault: Exception) {
-        Log.e("FreeWillMessenger", "Unexpected", fault)
+        modules.note("Something unexpected went wrong", fault)
         say("Something went wrong. Please try again.")
     }
 
     private companion object {
         const val PAGE = 100
+        const val MOST_LOG = 6_000
         const val NOT_BEGUN = -1L
         const val MOST_FOUND = 200
         const val CALM_MS = 300L

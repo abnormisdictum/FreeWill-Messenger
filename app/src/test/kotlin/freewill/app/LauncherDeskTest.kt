@@ -96,6 +96,21 @@ class LauncherDeskTest {
         assertEquals("since goes first", 1, count("""{"days":2,"since":"5 hours"}"""))
     }
 
+    /** Android marks a conversation as new and as failed when an old message in it is changed. The list goes by the messages themselves. */
+    @Test fun `the list says the same as the conversation`() {
+        val now = System.currentTimeMillis()
+        row("mms", "thread_id" to 2, "date" to now / 1000 - 9_000_000, "msg_box" to 5, "m_type" to 128, "read" to 1)
+        row("sms", "thread_id" to 2, "body" to "Old", "date" to now - 9_000_000_000, "type" to Sms.MESSAGE_TYPE_FAILED, "read" to 1)
+        fun talk(thread: Long) = modules.texts.use { it.talks() }.first { it.thread == thread }
+        fun last(thread: Long) = modules.texts.use { it.messages(thread, 100) }.last()
+        assertEquals(listOf("The robot is ready", last(2).at, false), talk(2).run { listOf(line, at, failed) })
+        assertEquals("the last to write comes first", listOf(3L, 2L), modules.texts.use { it.talks() }.map { it.thread })
+        val id = row("mms", "thread_id" to 2, "date" to now / 1000, "msg_box" to 5, "m_type" to 128, "read" to 1)
+        row("parts", "_id" to 1, "mid" to id, "ct" to "image/jpeg")
+        assertEquals(listOf("Photo", last(2).at, true), talk(2).run { listOf(line, at, failed) })
+        assertEquals("m$id", "${last(2).id}")
+    }
+
     @Test fun `nothing older than allowed, and nothing hidden, not even a name`() {
         assertFalse("An old bill" in ask("read_sms", "since" to "2020-01-01").texts())
         choose(Choices(abilities = setOf(Ability.READ), secret = setOf(keyOf(listOf("+46702222222")))))

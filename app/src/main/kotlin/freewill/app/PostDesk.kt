@@ -38,6 +38,7 @@ class PostDesk(private val modules: Modules) {
 
     private fun text(to: String, text: String, sim: Int, choices: Choices): Gone {
         val id = modules.texts.use { it.going(to, text, sim, choices.reports) }
+        modules.note("$id: a text of ${text.length} letters goes with SIM $sim")
         return launched(id) { modules.radio.use { it.send(id, to, text, sim, choices.reports) } }
     }
 
@@ -51,6 +52,7 @@ class PostDesk(private val modules: Modules) {
         val mark = "T${UUID.randomUUID().toString().filter { it != '-' }.take(24)}"
         val content = modules.mms.use { it.toSend(to, parts, mark, choices.reports) }
         val id = modules.texts.use { it.going(to, parts, mark, sim) }
+        modules.note("$id: a message with ${parts.joinToString { "${it.type} of ${it.content.size} bytes" }} goes to ${to.size} with SIM $sim, which takes ${modules.radio.use { it.room(sim) }} bytes")
         return launched(id) { modules.radio.use { it.send(id, content, sim) } }
     }
 
@@ -58,6 +60,7 @@ class PostDesk(private val modules: Modules) {
         send()
         Gone(listOf(id))
     } catch (problem: Problem) {
+        modules.note("$id: Android refused it", problem)
         modules.texts.use { it.stage(id, Stage.FAILED) }
         Gone(listOf(id), problem)
     }
@@ -75,6 +78,7 @@ class PostDesk(private val modules: Modules) {
     /** Has the message [id] fetched, which waits at the phone company. */
     fun fetch(id: MessageId, sim: Int) {
         val (location, _) = modules.texts.use { it.placeOf(id) }
+        modules.note("$id: is fetched with SIM $sim")
         modules.texts.use { it.stage(id, Stage.FETCHING) }
         try {
             modules.radio.use { it.fetch(id, location, sim) }
