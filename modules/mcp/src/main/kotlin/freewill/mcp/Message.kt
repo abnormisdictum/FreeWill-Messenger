@@ -1,5 +1,6 @@
 package freewill.mcp
 
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -26,7 +27,7 @@ internal class Message(whole: JSONObject) {
         if (whole.opt("jsonrpc") != "2.0" || method.isEmpty() || idOf(whole) == null) throw Broken(Broken.NOT_A_REQUEST, "The message is not a request.")
         val version = about.optString("io.modelcontextprotocol/protocolVersion")
         if (version.isEmpty() || about.optJSONObject("io.modelcontextprotocol/clientCapabilities") == null) throw Broken(Broken.BAD_PARAMS, "The version or the client's capabilities are missing in _meta.")
-        if (version != VERSION) throw Broken(Broken.OTHER_VERSION, "Unsupported protocol version", JSONObject().put("supported", listOf(VERSION)).put("requested", version))
+        if (version != VERSION) throw Broken(Broken.OTHER_VERSION, "Unsupported protocol version", JSONObject().put("supported", JSONArray(listOf(VERSION))).put("requested", version))
     }
 
     /** The name of the tool that is called. */

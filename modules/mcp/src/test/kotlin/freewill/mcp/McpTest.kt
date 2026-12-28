@@ -6,7 +6,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+/** Runs with Android's own library for JSON, which differs from the one that other Java programs use. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29, 36])
 class McpTest {
     private val find = Tool("read_sms", "Find a contact", "Look someone up.", listOf(Need("person", "name"), Need("days", "days", number = true)), Ability.READ, looks = true)
     private val delete = Tool("delete_text", "Delete", "Delete someone.", listOf(Need("person", "name", listOf("Sam"))), Ability.DELETE, destroys = true)
@@ -68,6 +74,7 @@ class McpTest {
         assertEquals(-32602, errorOf(call("unknown", JSONObject())))
         assertEquals(-32022, errorOf(request("tools/list", about = about("2025-06-18"))))
         assertFalse(ask("{").has("id"))
+        assertEquals("[\"2026-07-28\"]", "${ask(request("tools/list", about = about("2025-06-18"))).getJSONObject("error").getJSONObject("data").getJSONArray("supported")}")
     }
 
     @Test fun `a fault inside says nothing about itself`() {

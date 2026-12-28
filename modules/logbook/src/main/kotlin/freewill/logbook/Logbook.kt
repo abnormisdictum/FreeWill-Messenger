@@ -18,6 +18,9 @@ class Logbook(private val context: Context, private val verbose: () -> Boolean) 
     private val file = File(context.filesDir, "log.txt")
     private val older = File(context.filesDir, "log-older.txt")
 
+    /** When the person last cleared the log. Android keeps its own notes, so older ones are left out. */
+    private val cleared = File(context.filesDir, "log-cleared.txt")
+
     fun note(text: String, fault: Throwable? = null) = write(text + fault?.let { "\n" + Log.getStackTraceString(it) }.orEmpty())
 
     /** Notes a small [step], if the person wants those. */
@@ -32,12 +35,12 @@ class Logbook(private val context: Context, private val verbose: () -> Boolean) 
         }
     }
 
-    /** All there is to share: the phone, how the app ended lately, its notes, and what Android noted about it. */
+    /** All there is to share since it was cleared: the phone, how the app ended lately, its notes, and what Android noted about it. */
     fun read(): String = listOf(
         "THIS PHONE" to aboutPhone(context),
-        "HOW THE APP ENDED LATELY" to withoutNumbers(lastEnds(context)),
+        "HOW THE APP ENDED LATELY" to withoutNumbers(lastEnds(context, clearedAt())),
         "ITS NOTES" to notes(),
-        "ANDROID'S NOTES ABOUT IT" to withoutNumbers(systemNotes()),
+        "ANDROID'S NOTES ABOUT IT" to withoutNumbers(systemNotes(clearedAt())),
     ).joinToString("\n\n") { (title, text) -> "== $title ==\n${text.trim().ifEmpty { "Nothing." }}" }
 
     /** The app's own last notes, as many as fit in [most] letters. */
@@ -52,11 +55,15 @@ class Logbook(private val context: Context, private val verbose: () -> Boolean) 
         context.startActivity(Intent.createChooser(send, "Share the log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    /** Begins an empty log. */
     @Synchronized fun clear() {
         file.delete()
         older.delete()
         File(context.cacheDir, "log").deleteRecursively()
+        cleared.writeText("${System.currentTimeMillis()}")
     }
+
+    private fun clearedAt() = if (cleared.exists()) cleared.readText().toLongOrNull() ?: 0 else 0
 
     @Synchronized private fun notes() = listOf(older, file).filter(File::exists).joinToString("") { it.readText() }
 
