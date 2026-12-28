@@ -17,12 +17,15 @@ import java.time.format.DateTimeParseException
 /** Puts into words and data what the launcher asked for, and understands whom and when it means. It sees only what it is handed. */
 class Telling(private val zone: ZoneId = ZoneId.systemDefault()) {
 
-    /** What to say about the messages [found], the oldest first; [none] when there are none. */
-    fun messages(found: List<Found>, people: People, none: String): Outcome {
-        val told = found.takeLast(MOST_MESSAGES)
+    /** How many messages to tell of when [count] were asked for. Without a number it is a few, or all that fit when a time was [timed]. */
+    fun most(count: String, timed: Boolean): Int = count.toIntOrNull()?.coerceIn(1, MOST_MESSAGES) ?: if (timed) MOST_MESSAGES else USUAL_MESSAGES
+
+    /** What to say about the last [most] of the messages [found], the oldest first; [none] when there are none. */
+    fun messages(found: List<Found>, people: People, none: String, most: Int = MOST_MESSAGES): Outcome {
+        val told = found.takeLast(most.coerceAtMost(MOST_MESSAGES))
         if (told.isEmpty()) return Outcome(none, mapOf("texts" to emptyList<Any>()))
         val whom = told.groupingBy { people.name(it.talk.numbers) }.eachCount().entries.joinToString { (name, count) -> if (count == 1) name else "$name ($count)" }
-        val sentence = told.singleOrNull()?.let { "${whose(it, people)}: ${it.message.line.take(MOST_SPOKEN)}" } ?: if (found.size > told.size) "${told.size} of ${found.size} messages: $whom. For older ones, set until." else "${told.size} messages: $whom."
+        val sentence = told.singleOrNull()?.let { "${whose(it, people)}: ${it.message.line.take(MOST_SPOKEN)}" } ?: if (found.size > told.size) "${told.size} of ${found.size} messages: $whom. For more, set count or until." else "${told.size} messages: $whom."
         return Outcome(sentence, mapOf("texts" to told.map { data(it, people) }) + if (found.size > told.size) mapOf("cut" to true) else emptyMap())
     }
 
@@ -62,6 +65,7 @@ class Telling(private val zone: ZoneId = ZoneId.systemDefault()) {
     private companion object {
         val WHEN: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
         const val MOST_MESSAGES = 40
+        const val USUAL_MESSAGES = 10
         const val MOST_SPOKEN = 300
         const val MOST_LETTERS = 1_000
         const val MOST_NAMED = 5

@@ -18,6 +18,7 @@ class Toolbox {
         val PERSON = Need("person", "name, relation or number")
         val PEOPLE = Need("people", "names or numbers, with commas")
         val MESSAGE = Need("message", "the words to send")
+        val COUNT = Need("count", "how many, the latest ones; ask for no more than you need", number = true, optional = true)
         val SINCE = Need("since", "like 5 hours, 2 days, today, yesterday or 2026-12-31 18:00", optional = true)
         val UNTIL = Need("until", "the same way; leave out for now", optional = true)
         /** How 0.1.0 asked for the time. Chats that go on since then know only this. */
@@ -26,8 +27,8 @@ class Toolbox {
 
         val ALL = listOf(
             Tool("unread_texts", "See unread texts", "List the SMS not read yet.", emptyList(), Ability.UNREAD, looks = true),
-            Tool("read_sms", "Read texts", "Read SMS of a time frame, with one person or with everyone.", listOf(Need("person", "name, part of a name, or number; leave out for everyone", optional = true), SINCE, UNTIL, DAYS), Ability.READ, looks = true),
-            Tool("search_texts", "Search texts", "Find SMS that have these words, or are with someone of that name.", listOf(Need("words", "words or part of a name"), SINCE, UNTIL), Ability.READ, looks = true),
+            Tool("read_sms", "Read texts", "Read the latest SMS, or those of a time frame, with one person or with everyone.", listOf(Need("person", "name, part of a name, or number; leave out for everyone", optional = true), COUNT, SINCE, UNTIL, DAYS), Ability.READ, looks = true),
+            Tool("search_texts", "Search texts", "Find SMS that have these words, or are with someone of that name.", listOf(Need("words", "words or part of a name"), COUNT, SINCE, UNTIL), Ability.READ, looks = true),
             Tool("draft_text", "Write a draft", "Write an SMS that the user sends later.", listOf(PERSON, MESSAGE), Ability.DRAFT),
             Tool("send_sms", "Send a text", "Send an SMS to one person.", listOf(PERSON, MESSAGE, SIM), Ability.SEND),
             Tool("send_later", "Send a text later", "Send an SMS at a later time.", listOf(PERSON, MESSAGE, Need("time", "like 2026-12-31 18:00")), Ability.SEND),
