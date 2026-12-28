@@ -27,12 +27,11 @@ internal class Reader(private val resolver: ContentResolver) {
     fun talks(): List<Talk> {
         val numbers = resolver.ask(ADDRESSES, arrayOf("_id", "address")) { it.getLong(0) to it.text(1) }.toMap()
         val unread = unread()
-        val talks = resolver.ask(TALKS, arrayOf("_id", ThreadsColumns.RECIPIENT_IDS, ThreadsColumns.SNIPPET, ThreadsColumns.DATE, ThreadsColumns.ERROR), "${ThreadsColumns.MESSAGE_COUNT}>0", order = "${ThreadsColumns.DATE} DESC") { row ->
-            val thread = row.getLong(0)
-            Talk(thread, row.text(1).split(' ').mapNotNull { id -> id.toLongOrNull()?.let(numbers::get) }.filter(String::isNotBlank), asSaid(row.text(2)), row.getLong(3), unread[thread] ?: 0, row.getInt(4) != 0)
-        }
-        val lines = lastWords(talks.filter { it.line.isBlank() }.map { it.thread })
-        return talks.map { talk -> lines[talk.thread]?.let { talk.copy(line = it) } ?: talk }
+        val last = lastMessages()
+        // Android has a line, a time and a mark for failures here too, but changes them whenever anything old is changed or deleted.
+        return resolver.ask(TALKS, arrayOf("_id", ThreadsColumns.RECIPIENT_IDS), "${ThreadsColumns.MESSAGE_COUNT}>0") { it.getLong(0) to it.text(1) }.mapNotNull { (thread, whom) ->
+            last[thread]?.let { Talk(thread, whom.split(' ').mapNotNull { id -> id.toLongOrNull()?.let(numbers::get) }.filter(String::isNotBlank), it.line, it.at, unread[thread] ?: 0, it.stage == Stage.FAILED) }
+        }.sortedByDescending { it.at }
     }
 
     private fun unread(): Map<Long, Int> = (
@@ -40,8 +39,17 @@ internal class Reader(private val resolver: ContentResolver) {
             resolver.ask(Mms.CONTENT_URI, arrayOf(Mms.THREAD_ID), "${Mms.READ}=0 AND ${Mms.MESSAGE_BOX}=${Mms.MESSAGE_BOX_INBOX}") { it.getLong(0) }
         ).groupingBy { it }.eachCount()
 
-    /** What the last message says in [threads] where Android has no line for it, as with pictures. */
-    private fun lastWords(threads: List<Long>): Map<Long, String> = threads.take(MOST_WITHOUT_LINE).associateWith { mms("${Mms.THREAD_ID}=$it", 1).firstOrNull()?.line.orEmpty() }
+    /** The last message of each conversation, the same one that stands at its end. */
+    private fun lastMessages(): Map<Long, Message> {
+        val texts = lastIds(Sms.CONTENT_URI, Sms.DATE, SHOWN_TEXTS)
+        val letters = lastIds(Mms.CONTENT_URI, Mms.DATE, SHOWN_LETTERS)
+        val all = sms("_id IN (${texts.joinToString()})", texts.size) + bare("_id IN (${letters.joinToString()})", letters.size)
+        return all.groupBy { it.thread }.mapValues { (_, two) -> two.maxWith(ORDER) }
+    }
+
+    /** The number of the last message in each conversation, among those of [where] that are [shown]. */
+    private fun lastIds(where: Uri, date: String, shown: String): List<Long> =
+        resolver.ask(where, arrayOf("_id", "thread_id"), shown, order = "$date DESC, _id DESC") { it.getLong(0) to it.getLong(1) }.distinctBy { it.second }.map { it.first }
 
     /** The last [most] messages of [thread], the oldest first. */
     fun messages(thread: Long, most: Int): List<Message> = find("thread_id=$thread", "thread_id=$thread", most)
@@ -62,10 +70,10 @@ internal class Reader(private val resolver: ContentResolver) {
 
     fun one(id: MessageId): Message? = (if (id.mms) mms("_id=${id.id}", 1) else sms("_id=${id.id}", 1)).firstOrNull()
 
-    private fun find(sms: String, mms: String, most: Int) = (sms(sms, most) + mms(mms, most)).sortedWith(compareBy({ it.at }, { it.id.id })).takeLast(most)
+    private fun find(sms: String, mms: String, most: Int) = (sms(sms, most) + mms(mms, most)).sortedWith(ORDER).takeLast(most)
 
     private fun sms(which: String, most: Int, values: Array<String>? = null): List<Message> = resolver.ask(
-        Sms.CONTENT_URI, arrayOf("_id", Sms.THREAD_ID, Sms.ADDRESS, Sms.BODY, Sms.DATE, Sms.TYPE, Sms.STATUS, Sms.SUBSCRIPTION_ID, Sms.READ), "($which) AND ${Sms.TYPE}!=${Sms.MESSAGE_TYPE_DRAFT}", values, "${Sms.DATE} DESC LIMIT $most",
+        Sms.CONTENT_URI, arrayOf("_id", Sms.THREAD_ID, Sms.ADDRESS, Sms.BODY, Sms.DATE, Sms.TYPE, Sms.STATUS, Sms.SUBSCRIPTION_ID, Sms.READ), "($which) AND $SHOWN_TEXTS", values, "${Sms.DATE} DESC LIMIT $most",
     ) { row ->
         val came = row.getInt(5) == Sms.MESSAGE_TYPE_INBOX
         val stage = when (row.getInt(5)) {
@@ -77,9 +85,12 @@ internal class Reader(private val resolver: ContentResolver) {
         Message(MessageId(false, row.getLong(0)), row.getLong(1), if (came) row.text(2).ifEmpty { UNKNOWN } else "", row.text(3), row.getLong(4), stage, row.getInt(7), unread = came && row.getInt(8) == 0)
     }
 
-    private fun mms(which: String, most: Int): List<Message> {
+    private fun mms(which: String, most: Int): List<Message> = bare(which, most).map { if (it.mine) it else it.copy(from = senderOf(it.id.id)) }
+
+    /** Messages with pictures, without who sent them: that takes a question for each. */
+    private fun bare(which: String, most: Int): List<Message> {
         val bare = resolver.ask(
-            Mms.CONTENT_URI, arrayOf("_id", Mms.THREAD_ID, Mms.SUBJECT, Mms.DATE, Mms.MESSAGE_BOX, Mms.MESSAGE_TYPE, Mms.STATUS, Mms.SUBSCRIPTION_ID, Mms.READ), "($which) AND ${Mms.MESSAGE_BOX}!=${Mms.MESSAGE_BOX_DRAFTS} AND ${Mms.MESSAGE_TYPE} IN ($SENDING,$OFFER,$LETTER)", order = "${Mms.DATE} DESC LIMIT $most",
+            Mms.CONTENT_URI, arrayOf("_id", Mms.THREAD_ID, Mms.SUBJECT, Mms.DATE, Mms.MESSAGE_BOX, Mms.MESSAGE_TYPE, Mms.STATUS, Mms.SUBSCRIPTION_ID, Mms.READ), "($which) AND $SHOWN_LETTERS", order = "${Mms.DATE} DESC LIMIT $most",
         ) { row ->
             val came = row.getInt(4) == Mms.MESSAGE_BOX_INBOX
             val stage = when {
@@ -104,7 +115,6 @@ internal class Reader(private val resolver: ContentResolver) {
     }.filter { it.piece.type != "application/smil" }.groupBy { it.letter }
 
     private fun filled(message: Message, parts: List<Row>) = message.copy(
-        from = if (message.mine) "" else senderOf(message.id.id),
         text = (listOf(message.text) + parts.mapNotNull { it.text }).filter(String::isNotBlank).joinToString("\n"),
         pieces = parts.filter { it.text == null }.map { it.piece },
     )
@@ -146,4 +156,10 @@ internal const val COPY = 130
 /** The mark on a message that is being fetched. */
 internal const val FETCHING = 129
 internal const val UNKNOWN = "Unknown"
-private const val MOST_WITHOUT_LINE = 200
+
+/** Drafts and mere reports aren't shown. */
+private const val SHOWN_TEXTS = "${Sms.TYPE}!=${Sms.MESSAGE_TYPE_DRAFT}"
+private const val SHOWN_LETTERS = "${Mms.MESSAGE_BOX}!=${Mms.MESSAGE_BOX_DRAFTS} AND ${Mms.MESSAGE_TYPE} IN ($SENDING,$OFFER,$LETTER)"
+
+/** How messages stand in a conversation. */
+private val ORDER = compareBy<Message>({ it.at }, { it.id.id })

@@ -30,6 +30,7 @@ class LauncherDesk(private val modules: Modules, private val post: PostDesk, pri
         } catch (problem: Problem) {
             Outcome(problem.message, why = problem.why)
         }
+        modules.detail("The launcher asked for ${tool.name} with ${values.filterValues { it.isNotEmpty() }.keys}: ${outcome.why ?: "done"}")
         if (tool.ability != Ability.THEME) note(tool, values, outcome)
         return outcome
     }

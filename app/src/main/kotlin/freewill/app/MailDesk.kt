@@ -1,6 +1,5 @@
 package freewill.app
 
-import android.util.Log
 import freewill.alerts.Line
 import freewill.alerts.News
 import freewill.contracts.Choices
@@ -8,27 +7,31 @@ import freewill.contracts.Draft
 import freewill.contracts.Letter
 import freewill.contracts.Message
 import freewill.contracts.MessageId
+import freewill.contracts.Notice
 import freewill.contracts.Page
 import freewill.contracts.People
 import freewill.contracts.Problem
 import freewill.contracts.Signal
 import freewill.contracts.Stage
 import freewill.contracts.Talk
+import freewill.contracts.Trouble
 import freewill.contracts.View
 import freewill.contracts.endOf
 import freewill.contracts.keyOf
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 /** Handles what comes from the phone's radio and from notifications, also while the app has no screen. */
 class MailDesk(private val modules: Modules, private val view: MutableStateFlow<View>, private val post: PostDesk, private val screens: Screens, private val choose: (Choices) -> Unit) {
 
     fun on(signal: Signal) {
+        modules.detail("From Android: ${signal.javaClass.simpleName}")
         when (signal) {
             is Signal.Came -> if (!isBlocked(signal.from)) tell(modules.texts.use { it.came(signal.from, signal.text, signal.at, signal.sim) })
             is Signal.Offered -> offered(signal)
             is Signal.Left -> left(signal)
             is Signal.Reached -> modules.texts.use { it.stage(signal.id, Stage.DELIVERED) }
-            is Signal.Posted -> if (signal.sent && modules.mms.use { it.isTaken(signal.said) }) modules.texts.use { it.stage(signal.id, Stage.SENT) } else failed(signal.id)
+            is Signal.Posted -> posted(signal)
             is Signal.Fetched -> fetched(signal)
             is Signal.Reply -> reply(signal)
             is Signal.Seen -> seen(signal.thread)
@@ -42,15 +45,28 @@ class MailDesk(private val modules: Modules, private val view: MutableStateFlow<
     /** A long text goes in parts. It is sent when the last one is, and failed when any did. */
     private fun left(signal: Signal.Left) {
         val stage = modules.texts.use { it.one(signal.id) }?.stage
-        if (!signal.sent) { if (stage != Stage.FAILED) failed(signal.id) } else if (signal.last && stage == Stage.SENDING) modules.texts.use { it.stage(signal.id, Stage.SENT) }
+        val trouble = signal.trouble
+        if (trouble != null) { if (stage != Stage.FAILED) failed(signal.id, trouble) } else if (signal.last && stage == Stage.SENDING) modules.texts.use { it.stage(signal.id, Stage.SENT) }
     }
 
-    private fun failed(id: MessageId) {
+    private fun posted(signal: Signal.Posted) {
+        val trouble = signal.trouble ?: REFUSED.takeUnless { modules.mms.use { it.isTaken(signal.said) } }
+        if (trouble != null) return failed(signal.id, trouble)
+        modules.note("${signal.id}: sent")
+        modules.texts.use { it.stage(signal.id, Stage.SENT) }
+    }
+
+    private fun failed(id: MessageId, trouble: Trouble) {
+        modules.note("$id: not sent, ${trouble.short}")
+        explain(trouble)
         modules.texts.use { it.stage(id, Stage.FAILED) }
         val message = modules.texts.use { it.one(id) } ?: return
         val talk = talkOf(message.thread) ?: return
         if (!isOnScreen(message.thread)) modules.alerts.use { it.failed(message.thread, people().name(talk.numbers)) }
     }
+
+    /** Tells the person what they can do about [trouble], if anything. */
+    private fun explain(trouble: Trouble) { trouble.words?.let { words -> view.update { it.copy(notice = Notice(words)) } } }
 
     private fun offered(signal: Signal.Offered) {
         val offer = modules.mms.use { it.offer(signal.word) } ?: return
@@ -62,7 +78,9 @@ class MailDesk(private val modules: Modules, private val view: MutableStateFlow<
     private fun fetched(signal: Signal.Fetched) {
         val waiting = modules.texts.use { it.one(signal.id) } ?: return
         val content = modules.radio.use { it.fetched(signal.name) }
-        val letter = if (signal.fetched) modules.mms.use { it.letter(content) } else null
+        val letter = if (signal.trouble == null) modules.mms.use { it.letter(content) } else null
+        modules.note("${signal.id}: ${if (letter != null) "fetched, ${content.size} bytes" else "not fetched, ${signal.trouble?.short ?: "${content.size} bytes that can't be read"}"}")
+        signal.trouble?.let(::explain)
         if (letter == null) { modules.texts.use { it.stage(signal.id, Stage.OFFERED) }; return tell(signal.id) }
         val (location, mark) = modules.texts.use { it.placeOf(signal.id) }
         val id = modules.texts.use { it.fetched(signal.id, letter, others(letter, waiting.sim), waiting.sim) }
@@ -99,7 +117,7 @@ class MailDesk(private val modules: Modules, private val view: MutableStateFlow<
         val written = modules.texts.use { it.messages(thread, 1) }.any { it.stage == Stage.FAILED && it.text == text }
         if (!written) modules.drafts.use { it.put(keyOf(numbers), Draft(text, numbers = numbers)) }
         modules.alerts.use { it.failed(thread, people().name(numbers)) }
-        Log.i("FreeWillMessenger", "Not sent: ${problem.why}")
+        modules.note("An answer or a planned text wasn't sent", problem)
     }
 
     fun seen(thread: Long) {
@@ -150,5 +168,6 @@ class MailDesk(private val modules: Modules, private val view: MutableStateFlow<
     private companion object {
         const val MOST_LINES = 8
         const val PHOTO = 192
+        val REFUSED = Trouble("refused in the phone company's answer", "The phone company refused the message with pictures.")
     }
 }

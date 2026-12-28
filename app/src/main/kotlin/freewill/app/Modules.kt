@@ -2,11 +2,13 @@ package freewill.app
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import freewill.alerts.Alerts
 import freewill.blocking.Blocking
 import freewill.clipboard.Clipboard
 import freewill.codes.Codes
 import freewill.contracts.Outcome
+import freewill.contracts.Problem
 import freewill.contracts.Tool
 import freewill.contracts.View
 import freewill.dates.Dates
@@ -16,6 +18,7 @@ import freewill.finding.Finding
 import freewill.github.GitHub
 import freewill.later.Later
 import freewill.links.Links
+import freewill.logbook.Logbook
 import freewill.marks.Marks
 import freewill.mcp.Mcp
 import freewill.mms.Mms
@@ -40,6 +43,7 @@ import kotlinx.coroutines.flow.update
 class Modules(context: Context, private val view: MutableStateFlow<View>, run: (Tool, Map<String, String>) -> Outcome) {
     private val slots = mutableListOf<Slot<*>>()
 
+    val logbook: Slot<Logbook> = slot("Debug log", { text, fault -> Log.e("FreeWillMessenger", text, fault) }) { Logbook(context) { view.value.choices.verbose } }
     val role = slot("App for messages") { Role(context) }
     val texts = slot("Messages") { Texts(context) }
     val radio = slot("Sending") { Radio(context) }
@@ -73,7 +77,13 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, run: (
     /** The choices as they are kept, and not as shown, because a message or the launcher may come before there is a screen. */
     fun choices() = settings.use { it.read() }
 
-    private fun <M : Any> slot(name: String, make: () -> M) = Slot(name, { view.update { now -> now.copy(broken = slots.filter { it.broken }.map { it.name }) } }, make).also(slots::add)
+    /** Notes in the debug log what happened. It must not hold anyone's words or name. Without a log the app goes on. */
+    fun note(text: String, fault: Throwable? = null) { try { logbook.use { it.note(text, fault) } } catch (_: Problem) { } }
+
+    /** As [note], for a small [step] that only a verbose log has. */
+    fun detail(step: String) { try { logbook.use { it.detail(step) } } catch (_: Problem) { } }
+
+    private fun <M : Any> slot(name: String, note: (String, Throwable) -> Unit = ::note, make: () -> M) = Slot(name, { view.update { now -> now.copy(broken = slots.filter { it.broken }.map { it.name }) } }, note, make).also(slots::add)
 
     private companion object {
         /** Where new versions of this app come from. */
