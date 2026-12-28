@@ -1,6 +1,8 @@
 package freewill.logbook
 
+import android.app.ActivityManager
 import android.app.Application
+import android.app.ApplicationExitInfo
 import android.content.Intent
 import android.net.Uri
 import org.junit.Assert.assertEquals
@@ -12,6 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowActivityManager
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -71,4 +74,20 @@ class LogbookTest {
         log.clear()
         assertEquals("", log.latest(1000))
     }
+
+    @Test fun `once cleared, older ends of the app are gone too`() {
+        val ends = shadowOf(app.getSystemService(ActivityManager::class.java))
+        ends.addApplicationExitInfo(end("before", System.currentTimeMillis() - 1000))
+        assertTrue("before" in log.read())
+        log.clear()
+        ends.addApplicationExitInfo(end("after", System.currentTimeMillis() + 1000))
+        assertTrue("before" !in log.read() && "after" in log.read())
+    }
+
+    @Test fun `asks Android for its log as Android wants it`() {
+        assertEquals("1766959834.007", logcat(1_766_959_834_007).last())
+        assertEquals("0.000", logcat(0).last())
+    }
+
+    private fun end(name: String, at: Long) = ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder().setProcessName(name).setTimestamp(at).setReason(ApplicationExitInfo.REASON_CRASH).build()
 }

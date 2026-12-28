@@ -184,7 +184,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
             is Event.Choose -> choose(view.value.choices) // something newer may have been chosen since
             Event.ReadNotice -> view.update { it.copy(notice = null) }
             Event.ShareLog -> modules.logbook.use { it.share() }
-            Event.ClearLog -> { modules.logbook.use { it.clear() }; seeLog() }
+            Event.ClearLog -> { modules.logbook.use { it.clear() }; seeLog(); say("The log is cleared.") }
             Event.ClearDeeds -> { modules.diary.use { it.clear() }; seeDeeds() }
             Event.LookForUpdate -> { say("Asking GitHub."); if (updates.look()) view.update { it.copy(notice = null) } else say("You have the newest version.") }
             Event.TakeUpdate -> updating = run { updates.install() }
