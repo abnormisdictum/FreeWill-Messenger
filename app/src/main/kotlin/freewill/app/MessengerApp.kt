@@ -28,7 +28,7 @@ class MessengerApp : Application(), Answerer, SignalListener {
     }
 
     override fun answer(caller: String?, uid: Int, message: String): String {
-        if (!modules.security.use { it.isLauncher(caller, uid) }) throw SecurityException("Only LocalAI Launcher may ask this.")
+        if (!modules.security.use { it.isLauncher(caller, uid) }) throw SecurityException("Only Alfodr Launcher may ask this.")
         return modules.mcp.use { it.answer(message) }
     }
 }

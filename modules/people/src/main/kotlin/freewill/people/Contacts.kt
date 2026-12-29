@@ -37,7 +37,7 @@ class Contacts(private val context: Context) {
         }
     }
 
-    /** What people are to the person here. FreeWill Phone keeps that as a relation to "me" on their card, as Android has it. */
+    /** What people are to the person here. Gjallarhorn Phone keeps that as a relation to "me" on their card, as Android has it. */
     private fun relations(): Map<Long, String> = buildMap {
         context.contentResolver.query(Data.CONTENT_URI, arrayOf(Data.CONTACT_ID, Relation.NAME, Relation.TYPE, Relation.LABEL), "${Data.MIMETYPE}='${Relation.CONTENT_ITEM_TYPE}'", null, null)?.use { row ->
             while (row.moveToNext()) if (row.getString(1).equals(ME, ignoreCase = true)) put(row.getLong(0), Relation.getTypeLabel(context.resources, row.getInt(2), row.getString(3)).toString())

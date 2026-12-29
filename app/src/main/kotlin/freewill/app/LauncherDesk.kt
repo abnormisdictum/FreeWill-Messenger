@@ -19,7 +19,7 @@ import freewill.contracts.endOf
 import freewill.contracts.keyOf
 import freewill.security.Security
 
-/** Serves LocalAI Launcher: it checks what may be done, has the modules do it, and notes it. [changed] is told when the screen has something else to show. */
+/** Serves Alfodr Launcher: it checks what may be done, has the modules do it, and notes it. [changed] is told when the screen has something else to show. */
 class LauncherDesk(private val modules: Modules, private val post: PostDesk, private val changed: () -> Unit) {
 
     /** Does what [tool] is for. What the launcher asked is noted either way. */
@@ -37,8 +37,8 @@ class LauncherDesk(private val modules: Modules, private val post: PostDesk, pri
 
     private fun allowed(tool: Tool) {
         if (modules.security.use { it.isLocked }) throw Problem("Unlock your phone first.", Why.LOCKED)
-        if (tool.ability !in modules.choices().abilities) throw Problem("“${tool.title}” is switched off in FreeWill Messenger.", Why.OFF)
-        if (tool.ability != Ability.THEME && !modules.role.use { it.isHeld }) throw Problem("FreeWill Messenger isn’t the app for messages on this phone.", Why.NO_ACCESS)
+        if (tool.ability !in modules.choices().abilities) throw Problem("“${tool.title}” is switched off in Hermoder Messenger.", Why.OFF)
+        if (tool.ability != Ability.THEME && !modules.role.use { it.isHeld }) throw Problem("Hermoder Messenger isn’t the app for messages on this phone.", Why.NO_ACCESS)
     }
 
     private fun work(tool: Tool, values: Map<String, String>): Outcome = when (tool.name) {
@@ -52,7 +52,7 @@ class LauncherDesk(private val modules: Modules, private val post: PostDesk, pri
         "mark_read" -> markRead(values.getValue("talk_id"))
         "delete_text" -> delete(values)
         "set_theme" -> theme(values.getValue("theme"))
-        else -> throw Problem("FreeWill Messenger can't do that.")
+        else -> throw Problem("Hermoder Messenger can't do that.")
     }
 
     // Looking.
@@ -126,7 +126,7 @@ class LauncherDesk(private val modules: Modules, private val post: PostDesk, pri
         if (modules.drafts.use { it.all() }[key]?.byLauncher == false) throw Problem("The user is writing to $name already. That draft stays as it is.", Why.CHANGED)
         modules.drafts.use { it.put(key, Draft(words(values), byLauncher = true, numbers = listOf(number))) }
         changed()
-        return Outcome("The draft to $name is in FreeWill Messenger. It isn’t sent.")
+        return Outcome("The draft to $name is in Hermoder Messenger. It isn’t sent.")
     }
 
     private fun send(values: Map<String, String>): Outcome {
@@ -184,7 +184,7 @@ class LauncherDesk(private val modules: Modules, private val post: PostDesk, pri
     private fun theme(name: String): Outcome {
         modules.settings.use { it.write(it.read().copy(theme = Theme.valueOf(name.uppercase()))) }
         changed()
-        return Outcome("FreeWill Messenger has the theme $name now.")
+        return Outcome("Hermoder Messenger has the theme $name now.")
     }
 
     /** What was said in messages isn't written down again here, only how many the launcher was given. */

@@ -73,7 +73,7 @@ class Radio(private val context: Context) {
     private inline fun <T> refusing(send: () -> T): T = try {
         send()
     } catch (refused: SecurityException) {
-        throw Problem("FreeWill Messenger may not send messages yet.", Why.NO_ACCESS, refused)
+        throw Problem("Hermoder Messenger may not send messages yet.", Why.NO_ACCESS, refused)
     } catch (wrong: IllegalArgumentException) {
         throw Problem("Android can't send that.", cause = wrong)
     } catch (none: UnsupportedOperationException) {

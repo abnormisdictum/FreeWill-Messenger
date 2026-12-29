@@ -24,7 +24,7 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
         } catch (broken: Broken) {
             failure(whole, broken)
         } catch (_: RuntimeException) {
-            failure(whole, Broken(Broken.FAULT, "FreeWill Messenger had a fault."))
+            failure(whole, Broken(Broken.FAULT, "Hermoder Messenger had a fault."))
         }
     }
 
@@ -34,14 +34,14 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
         "server/discover" -> fresh().put("supportedVersions", JSONArray(listOf(Message.VERSION))).put("capabilities", JSONObject().put("tools", JSONObject()))
         "tools/list" -> fresh().put("tools", JSONArray(tools().map(::described)))
         "tools/call" -> outcome(call(asked))
-        else -> throw Broken(Broken.UNKNOWN_REQUEST, "FreeWill Messenger doesn't know the request ${asked.method}.")
+        else -> throw Broken(Broken.UNKNOWN_REQUEST, "Hermoder Messenger doesn't know the request ${asked.method}.")
     }
 
     /** An answer that the launcher mustn't keep, as a switch can change at any time. */
     private fun fresh() = JSONObject().put("ttlMs", 0).put("cacheScope", "private")
 
     private fun call(asked: Message): Outcome {
-        val tool = known(asked.tool) ?: throw Broken(Broken.BAD_PARAMS, "FreeWill Messenger has no tool ${asked.tool}.")
+        val tool = known(asked.tool) ?: throw Broken(Broken.BAD_PARAMS, "Hermoder Messenger has no tool ${asked.tool}.")
         if (tool.looks) return checked(tool, asked)
         if (asked.once.isEmpty()) throw Broken(Broken.BAD_PARAMS, "The requestId is missing in _meta.")
         return synchronized(done) { done.getOrPut(asked.once) { checked(tool, asked) }.also { if (done.size > MOST_DONE) done.remove(done.keys.first()) } }
@@ -80,7 +80,7 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
 
     private fun reply(whole: JSONObject, result: JSONObject): String {
         val about = result.optJSONObject("_meta") ?: JSONObject()
-        about.put("io.modelcontextprotocol/serverInfo", JSONObject().put("name", "FreeWill Messenger").put("version", version))
+        about.put("io.modelcontextprotocol/serverInfo", JSONObject().put("name", "Hermoder Messenger").put("version", version))
         return head(whole).put("result", result.put("resultType", "complete").put("_meta", about)).toString()
     }
 

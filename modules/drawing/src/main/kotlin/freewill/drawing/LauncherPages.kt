@@ -17,7 +17,7 @@ import freewill.contracts.Event
 import freewill.contracts.Page
 import freewill.contracts.View
 
-/** What LocalAI Launcher may do here. Everything is off until it is switched on. */
+/** What Alfodr Launcher may do here. Everything is off until it is switched on. */
 @Composable
 internal fun LauncherPage(view: View, on: (Event) -> Unit) {
     val choices = view.choices
@@ -42,7 +42,7 @@ internal fun LauncherPage(view: View, on: (Event) -> Unit) {
         DropDown("How far back it may look", DAYS[choices.launcherDays] ?: "Last ${choices.launcherDays} days", DAYS.values.toList()) { on(Event.Choose(choices.copy(launcherDays = DAYS.keys.elementAt(it)))) }
         TellRow("Hidden conversations", view.talks.orEmpty().filter { it.key in choices.secret }.joinToString { view.people.name(it.numbers) }.ifEmpty { "None" }, { on(Event.Go(Page.SECRET)) })
         TellRow("What it did", "", { on(Event.Go(Page.DEEDS)) })
-        Small("Login codes and hidden conversations are never given to the launcher, whatever is on here. Only while your phone is unlocked, and only LocalAI Launcher. The launcher’s own “Read texts” sees everything, so switch that off too.")
+        Small("Login codes and hidden conversations are never given to the launcher, whatever is on here. Only while your phone is unlocked, and only Alfodr Launcher. The launcher’s own “Read texts” sees everything, so switch that off too.")
     }, { Icon(Icons.wave, null, Modifier.size(40.dp), tint = LocalPalette.current.launcher) })
 }
 
