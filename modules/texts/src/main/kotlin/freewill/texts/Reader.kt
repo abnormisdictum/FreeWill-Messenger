@@ -126,7 +126,7 @@ internal class Reader(private val resolver: ContentResolver) {
 internal fun <T : Any> ContentResolver.ask(where: Uri, columns: Array<String>, which: String? = null, values: Array<String>? = null, order: String? = null, read: (Cursor) -> T): List<T> = try {
     query(where, columns, which, values, order)?.use { row -> buildList { while (row.moveToNext()) add(read(row)) } }.orEmpty()
 } catch (refused: SecurityException) {
-    throw Problem("FreeWill Messenger may not see your messages yet.", Why.NO_ACCESS, refused)
+    throw Problem("Hermoder Messenger may not see your messages yet.", Why.NO_ACCESS, refused)
 }
 
 private fun Cursor.text(column: Int) = getString(column).orEmpty()

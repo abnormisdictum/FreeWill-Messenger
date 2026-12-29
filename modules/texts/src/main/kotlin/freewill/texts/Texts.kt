@@ -169,7 +169,7 @@ class Texts(private val context: Context) {
         }
     }
 
-    private fun insert(where: Uri, values: ContentValues): Long = resolver.insert(where, values)?.lastPathSegment?.toLongOrNull() ?: throw Problem("Android didn't keep that. Is FreeWill Messenger still your app for messages?")
+    private fun insert(where: Uri, values: ContentValues): Long = resolver.insert(where, values)?.lastPathSegment?.toLongOrNull() ?: throw Problem("Android didn't keep that. Is Hermoder Messenger still your app for messages?")
 
     /** Marks everything in [thread] as read. */
     fun read(thread: Long) {

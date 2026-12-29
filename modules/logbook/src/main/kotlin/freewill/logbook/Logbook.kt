@@ -48,7 +48,7 @@ class Logbook(private val context: Context, private val verbose: () -> Boolean) 
 
     /** Lets the person choose where the log goes. */
     fun share() {
-        val shared = File(context.cacheDir, "log/freewill-messenger-log.txt").apply { parentFile?.mkdirs(); writeText(read()) }
+        val shared = File(context.cacheDir, "log/hermoder-messenger-log.txt").apply { parentFile?.mkdirs(); writeText(read()) }
         val link = FileProvider.getUriForFile(context, "${context.packageName}.log", shared)
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, link).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = ClipData.newRawUri("", link)
@@ -73,7 +73,7 @@ class Logbook(private val context: Context, private val verbose: () -> Boolean) 
             if (file.length() > MOST_BYTES) file.renameTo(older)
             file.appendText("${LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS)}  ${withoutNumbers(text)}\n")
         } catch (failure: IOException) {
-            Log.w("FreeWillMessenger", "No note was made", failure)
+            Log.w("HermoderMessenger", "No note was made", failure)
         }
     }
 

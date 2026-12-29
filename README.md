@@ -1,6 +1,6 @@
-# FreeWill Messenger
+# Hermoder Messenger
 
-Your app for texts and messages with pictures (SMS and MMS), made to work with [LocalAI Launcher](https://github.com/abnormisdictum/LocalAI-Android-Launcher) and just as well without it. It looks up names in Android's contacts, such as those that [FreeWill Phone](https://github.com/abnormisdictum/FreeWill-Phone) keeps.
+Your app for texts and messages with pictures (SMS and MMS), made to work with [Alfodr Launcher](https://github.com/abnormisdictum/Alfodr-Launcher) and just as well without it. It looks up names in Android's contacts, such as those that [Gjallarhorn Phone](https://github.com/abnormisdictum/Gjallarhorn-Phone) keeps.
 
 There is no RCS: Android lets only Google's and some makers' own apps use it. Messages go through your phone company and nobody else. The app itself uses the internet for one thing only, and only if you turn that on: to look on GitHub for a new version of itself. Messages stay in Android's own list, so another app for texts finds them there if you change back.
 
@@ -25,11 +25,11 @@ Nothing, until you switch it on under the orange ring. Each ability has a switch
 
 Login codes and the conversations you hide are never given to it, whatever is switched on.
 
-The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol.io)'s message format. There is no server and no open port. The app answers only LocalAI Launcher, which it knows by its signing certificate, and only while the phone is unlocked.
+The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol.io)'s message format. There is no server and no open port. The app answers only Alfodr Launcher, which it knows by its signing certificate, and only while the phone is unlocked.
 
 ## Making it your app for messages
 
-Tap *Use it for messages* when it opens. From Android 15 on, Android may first say that this is restricted, as it does for apps that didn't come from a store. Then open Android's app info for FreeWill Messenger, tap the three dots at the top, choose *Allow restricted settings*, and try again.
+Tap *Use it for messages* when it opens. From Android 15 on, Android may first say that this is restricted, as it does for apps that didn't come from a store. Then open Android's app info for Hermoder Messenger, tap the three dots at the top, choose *Allow restricted settings*, and try again.
 
 In some countries Google Play Protect stops the installation of any app that can read texts when it comes from a browser or file manager. [Google describes that here](https://developers.google.com/android/play-protect/warning-dev-guidance). No app for texts can do without that permission.
 

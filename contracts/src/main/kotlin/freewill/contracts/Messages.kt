@@ -52,7 +52,7 @@ fun keyOf(numbers: List<String>): String = numbers.map(::endOf).distinct().sorte
 
 fun canGetTexts(number: String): Boolean = '@' in number || number.any(Char::isDigit) && number.none(Char::isLetter)
 
-/** What is written to [numbers] but not sent yet, [byLauncher] if LocalAI Launcher wrote it. */
+/** What is written to [numbers] but not sent yet, [byLauncher] if Alfodr Launcher wrote it. */
 data class Draft(val text: String = "", val pieces: List<Piece> = emptyList(), val byLauncher: Boolean = false, val numbers: List<String> = emptyList()) {
     val isEmpty get() = text.isBlank() && pieces.isEmpty()
 }

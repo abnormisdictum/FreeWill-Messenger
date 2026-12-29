@@ -176,7 +176,7 @@ private fun NoticeBar(notice: Notice, on: (Event) -> Unit) {
 private fun WelcomePage(view: View, on: (Event) -> Unit) = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
     Column(Modifier.widthIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(20.dp), Alignment.CenterHorizontally) {
         Icon(Icons.text, null, Modifier.size(64.dp), tint = LocalPalette.current.accent)
-        Title("FreeWill Messenger")
+        Title("Hermoder Messenger")
         if (!view.canBeMessenger) return@Column Say("This device can’t send texts, so there is nothing for this app to do here.")
         Say("Plain texts and messages with pictures (SMS and MMS). Android lets only one app send and keep them. Your messages stay where they are, in Android’s own list, and any other app for texts finds them there if you change back.")
         Say("They never leave the phone through this app, except to whom you send them. It has no way to the internet, but to look for a new version of itself if you turn that on.")

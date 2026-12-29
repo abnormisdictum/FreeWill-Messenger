@@ -43,7 +43,7 @@ import kotlinx.coroutines.flow.update
 class Modules(context: Context, private val view: MutableStateFlow<View>, run: (Tool, Map<String, String>) -> Outcome) {
     private val slots = mutableListOf<Slot<*>>()
 
-    val logbook: Slot<Logbook> = slot("Debug log", { text, fault -> Log.e("FreeWillMessenger", text, fault) }) { Logbook(context) { view.value.choices.verbose } }
+    val logbook: Slot<Logbook> = slot("Debug log", { text, fault -> Log.e("HermoderMessenger", text, fault) }) { Logbook(context) { view.value.choices.verbose } }
     val role = slot("App for messages") { Role(context) }
     val texts = slot("Messages") { Texts(context) }
     val radio = slot("Sending") { Radio(context) }
@@ -68,7 +68,7 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, run: (
     val telling = slot("Answers") { Telling() }
     val past = slot("Times") { Past() }
     val github = slot("GitHub") { GitHub() }
-    val releases = slot("Releases") { Releases(BuildConfig.VERSION_NAME, "https://api.github.com/repos/$REPOSITORY/releases/latest", "https://github.com/$REPOSITORY/releases/download/") { version -> "FreeWill-Messenger-$version.apk" } }
+    val releases = slot("Releases") { Releases(BuildConfig.VERSION_NAME, "https://api.github.com/repos/$REPOSITORY/releases/latest", "https://github.com/$REPOSITORY/releases/download/") { version -> "Hermoder-Messenger-$version.apk" } }
     val installer = slot("Installer") { Installer(context) }
     val mcp = slot("Launcher messages") { Mcp(BuildConfig.VERSION_NAME, { name -> toolbox.use { it.find(name) } }, { toolbox.use { it.on(choices().abilities) } }, run) }
 
@@ -87,6 +87,6 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, run: (
 
     private companion object {
         /** Where new versions of this app come from. */
-        const val REPOSITORY = "abnormisdictum/FreeWill-Messenger"
+        const val REPOSITORY = "abnormisdictum/Hermoder-Messenger"
     }
 }
