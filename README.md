@@ -21,7 +21,9 @@ There is no RCS: Android lets only Google's and some makers' own apps use it. Me
 
 ## What the launcher may do
 
-Nothing, until you switch it on under the orange ring. Each ability has a switch of its own: see unread texts, read and search older ones as far back as you choose (by a part of a name, by words, or all of a time such as the last 5 hours), write drafts, send, send to several people, mark as read, delete single texts, and change the theme. The launcher asks for your yes before it sends or deletes, what it sent is marked in orange, and *What it did* lists everything it asked for.
+Nothing, until you switch it on under the orange ring. Each ability has a switch of its own: see unread texts, read and search older ones as far back as you choose (by a part of a name, by words, or all of a time such as the last 5 hours), write drafts, send, send to several people, mark as read, delete single texts, and change the theme. What it sent is marked in orange. One switch at the top turns all of it off and keeps your choices.
+
+Before the assistant writes, sends, marks or deletes something, this app asks you. It writes the question itself, from what it found and not from what the assistant said, and the launcher shows or speaks it. Your yes comes back with a code that works once, for five minutes, for exactly that. Before the assistant reads your texts, the app asks once per chat, every time or never, as you choose. What is switched off is answered with "Access denied". *What it did* lists every question, your answer and what came of it. When you change a switch, the app tells the launcher.
 
 Login codes and the conversations you hide are never given to it, whatever is switched on.
 
@@ -61,7 +63,9 @@ In some countries Google Play Protect stops the installation of any app that can
 | `door` | Lets the launcher's messages in |
 | `security` | Checks who asks, and what they may see |
 | `mcp` | Reads and writes the messages |
-| `tools` | Says what the launcher can ask for, and words the answers |
+| `tools` | Says what the launcher can ask for, and words the questions and answers |
+| `consent` | Keeps the codes for your yes, and which chat may read |
+| `announcing` | Remembers that the launcher listens, and tells it that its tools have changed |
 | `diary` | Lists what the launcher did |
 | `logbook` | Keeps the debug log, which you can share yourself |
 | `github` | The only way to the internet, and only to GitHub |

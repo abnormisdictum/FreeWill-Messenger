@@ -34,7 +34,7 @@ import freewill.contracts.Update
 abstract class Pages {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    protected fun everyPage(room: String) = pictures(Page.entries.map { "$room-$it" to Sample.view(it) } + ("$room-GROUP" to Sample.group()) + ("$room-CODE" to Sample.code()) + ("$room-REFUSED" to Sample.view(Page.WELCOME).copy(refused = true)))
+    protected fun everyPage(room: String) = pictures(Page.entries.map { "$room-$it" to Sample.view(it) } + ("$room-LAUNCHER-OFF" to Sample.view(Page.LAUNCHER).let { it.copy(choices = it.choices.copy(forLauncher = false)) }) + ("$room-GROUP" to Sample.group()) + ("$room-CODE" to Sample.code()) + ("$room-REFUSED" to Sample.view(Page.WELCOME).copy(refused = true)))
 
     protected fun pictures(views: List<Pair<String, View>>) {
         var now by mutableStateOf(views.first().second)

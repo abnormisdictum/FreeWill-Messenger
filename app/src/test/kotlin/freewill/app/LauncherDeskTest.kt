@@ -2,14 +2,15 @@ package freewill.app
 
 import android.app.Application
 import android.app.role.RoleManager
-import android.content.ContentProvider
-import android.content.ContentValues
-import android.database.Cursor
-import android.database.sqlite.SQLiteDatabase
-import android.net.Uri
 import android.provider.Telephony.Sms
+import freewill.app.FakeStorage.Companion.contact
+import freewill.app.FakeStorage.Companion.row
+import freewill.app.FakeStorage.Companion.talk
+import freewill.app.FakeStorage.Companion.text
 import freewill.contracts.Ability
+import freewill.contracts.Asked
 import freewill.contracts.Choices
+import freewill.contracts.Consent
 import freewill.contracts.Outcome
 import freewill.contracts.Tool
 import freewill.contracts.View
@@ -23,7 +24,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -34,11 +34,12 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], application = Application::class)
 class LauncherDeskTest {
     private val app = RuntimeEnvironment.getApplication()
-    private val modules = Modules(app, MutableStateFlow(View())) { _, _ -> Outcome("") }
-    private val desk = LauncherDesk(modules, PostDesk(modules)) {}
+    private val news: NewsDesk = NewsDesk({ modules }) {}
+    private val modules: Modules by lazy { Modules(app, MutableStateFlow(View()), news) { _ -> Outcome("") } }
+    private val desk by lazy { LauncherDesk(modules, PostDesk(modules)) {} }
 
     @Before fun fill() {
-        listOf("sms", "mms", "mms-sms", "com.android.contacts").forEach { Robolectric.buildContentProvider(Storage::class.java).create(it) }
+        FakeStorage.start()
         shadowOf(app.getSystemService(RoleManager::class.java)).apply { addAvailableRole(RoleManager.ROLE_SMS); addHeldRole(RoleManager.ROLE_SMS) }
         choose(Choices(abilities = setOf(Ability.READ)))
         contact(1, "Sam Smith", "+46701111111")
@@ -52,12 +53,8 @@ class LauncherDeskTest {
     }
 
     private fun choose(choices: Choices) = modules.settings.use { it.write(choices) }
-    private fun row(table: String, vararg values: Pair<String, Any>) = Storage.database.insertOrThrow(table, null, ContentValues().apply { values.forEach { (name, value) -> put(name, "$value") } })
-    private fun contact(id: Int, name: String, number: String) = row("phones", "contact_id" to id, "display_name" to name, "data1" to number, "data2" to 2)
-    private fun talk(id: Int, number: String) { row("addresses", "_id" to id, "address" to number); row("talks", "_id" to id, "recipient_ids" to id, "message_count" to 1, "date" to id) }
-    private fun text(thread: Int, words: String, hoursAgo: Int) = row("sms", "thread_id" to thread, "address" to "x", "body" to words, "date" to System.currentTimeMillis() - hoursAgo * 3_600_000L, "type" to Sms.MESSAGE_TYPE_INBOX, "read" to 1)
 
-    private fun ask(tool: String, vararg values: Pair<String, String>): Outcome = modules.toolbox.use { it.find(tool)!! }.let { found: Tool -> desk.run(found, found.needs.associate { it.name to "" } + values) }
+    private fun ask(tool: String, vararg values: Pair<String, String>): Outcome = modules.toolbox.use { it.find(tool, 7)!! }.let { found: Tool -> desk.answer(Asked(found, found.needs.associate { it.name to "" } + values, Consent.Given)) as Outcome }
     private fun Outcome.texts() = (data["texts"] as List<*>).map { (it as Map<*, *>)["text"] }
 
     @Test fun `a part of a contact's name finds their texts`() {
@@ -84,8 +81,8 @@ class LauncherDeskTest {
     /** The whole way of a message, as chats that began with 0.1.0 still write it. */
     @Test fun `the older way of asking still works`() {
         fun answer(values: String): JSONObject {
-            val mcp = Mcp("test", { name -> modules.toolbox.use { it.find(name) } }, { modules.toolbox.use { it.on(setOf(Ability.READ)) } }, desk::run)
-            return JSONObject(mcp.answer("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"read_sms","arguments":$values,"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}""")).getJSONObject("result")
+            val mcp = Mcp("test", { name -> modules.toolbox.use { it.find(name, 7) } }, { emptyList() }, news, run = desk::answer)
+            return JSONObject(mcp.answer("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"read_sms","arguments":$values,"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}""")!!).getJSONObject("result")
         }
         fun count(values: String) = answer(values).getJSONObject("structuredContent").getJSONArray("texts").length()
         assertEquals(1, count("""{"person":"Sam Smith","days":2}"""))
@@ -129,38 +126,5 @@ class LauncherDeskTest {
         val told = ask("read_sms", "person" to "Sam", "since" to "2 days")
         assertEquals(emptyList<Any>(), told.texts())
         assertFalse(told.sentence, "ABB" in told.sentence)
-    }
-
-    /** Answers for all of Android's storages that the app reads. */
-    class Storage : ContentProvider() {
-        override fun onCreate(): Boolean = true.also { database = SQLiteDatabase.create(null).apply { TABLES.forEach(::execSQL) } }
-
-        override fun query(uri: Uri, columns: Array<String>?, which: String?, values: Array<String>?, order: String?): Cursor = database.query(tableOf("$uri"), columns, which, values, null, null, order)
-
-        private fun tableOf(uri: String) = when {
-            "canonical-addresses" in uri -> "addresses"
-            "conversations" in uri -> "talks"
-            "mms/part" in uri -> "parts"
-            uri.startsWith("content://sms") -> "sms"
-            uri.startsWith("content://mms") -> "mms"
-            "phones" in uri -> "phones"
-            else -> "data"
-        }
-
-        override fun getType(uri: Uri): String? = null
-        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
-        override fun delete(uri: Uri, which: String?, values: Array<String>?) = 0
-        override fun update(uri: Uri, new: ContentValues?, which: String?, values: Array<String>?) = 0
-
-        companion object {
-            lateinit var database: SQLiteDatabase
-            private val TABLES = listOf(
-                "CREATE TABLE addresses (_id INTEGER, address)", "CREATE TABLE talks (_id INTEGER, recipient_ids, snippet, date INTEGER, error INTEGER, message_count INTEGER)",
-                "CREATE TABLE sms (_id INTEGER PRIMARY KEY, thread_id INTEGER, address, body, date INTEGER, type INTEGER, status INTEGER, sub_id INTEGER, read INTEGER)",
-                "CREATE TABLE mms (_id INTEGER PRIMARY KEY, thread_id INTEGER, sub, date INTEGER, msg_box INTEGER, m_type INTEGER, st INTEGER, sub_id INTEGER, read INTEGER)",
-                "CREATE TABLE parts (_id INTEGER, mid INTEGER, ct, text, cl, name)", "CREATE TABLE data (contact_id INTEGER, mimetype, data1, data2, data3)",
-                "CREATE TABLE phones (contact_id INTEGER, lookup, display_name, photo_uri, data1, data2 INTEGER, data3, is_super_primary INTEGER, sort_key)",
-            )
-        }
     }
 }

@@ -6,10 +6,13 @@ import android.util.Log
 import freewill.alerts.Alerts
 import freewill.blocking.Blocking
 import freewill.clipboard.Clipboard
+import freewill.announcing.LauncherLine
 import freewill.codes.Codes
-import freewill.contracts.Outcome
+import freewill.consent.Readers
+import freewill.contracts.Asked
+import freewill.contracts.Newsroom
 import freewill.contracts.Problem
-import freewill.contracts.Tool
+import freewill.contracts.Reply
 import freewill.contracts.View
 import freewill.dates.Dates
 import freewill.diary.Diary
@@ -30,6 +33,7 @@ import freewill.security.Security
 import freewill.settings.SettingsHandler
 import freewill.sims.Sims
 import freewill.texts.Texts
+import freewill.tools.Asking
 import freewill.tools.Past
 import freewill.tools.Telling
 import freewill.tools.Toolbox
@@ -40,7 +44,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /** Every module, each in its own [Slot]. This is the only place that knows how they are made and what each is handed. */
-class Modules(context: Context, private val view: MutableStateFlow<View>, run: (Tool, Map<String, String>) -> Outcome) {
+class Modules(context: Context, private val view: MutableStateFlow<View>, news: Newsroom, run: (Asked) -> Reply) {
     private val slots = mutableListOf<Slot<*>>()
 
     val logbook: Slot<Logbook> = slot("Debug log", { text, fault -> Log.e("HermoderMessenger", text, fault) }) { Logbook(context) { view.value.choices.verbose } }
@@ -65,12 +69,16 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, run: (
     val diary = slot("What the launcher did") { Diary(File(context.filesDir, "deeds.txt")) }
     val security = slot("Security") { Security(context) }
     val toolbox = slot("Tools") { Toolbox() }
+    val asking = slot("Questions") { Asking() }
+    val consents = slot("Codes for a yes") { freewill.consent.Codes() }
+    val readers = slot("Who may read") { Readers() }
     val telling = slot("Answers") { Telling() }
     val past = slot("Times") { Past() }
     val github = slot("GitHub") { GitHub() }
     val releases = slot("Releases") { Releases(BuildConfig.VERSION_NAME, "https://api.github.com/repos/$REPOSITORY/releases/latest", "https://github.com/$REPOSITORY/releases/download/") { version -> "Hermoder-Messenger-$version.apk" } }
     val installer = slot("Installer") { Installer(context) }
-    val mcp = slot("Launcher messages") { Mcp(BuildConfig.VERSION_NAME, { name -> toolbox.use { it.find(name) } }, { toolbox.use { it.on(choices().abilities) } }, run) }
+    val line = slot("Telling the launcher") { LauncherLine(context) }
+    val mcp = slot("Launcher messages") { Mcp(BuildConfig.VERSION_NAME, { name -> toolbox.use { it.find(name, choices().launcherDays) } }, { choices().let { now -> toolbox.use { it.on(now.switches, now.launcherDays) } } }, news, ::note, run) }
 
     fun tryAgain(name: String) = slots.first { it.name == name }.tryAgain()
 

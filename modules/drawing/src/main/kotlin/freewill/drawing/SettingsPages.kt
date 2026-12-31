@@ -49,7 +49,7 @@ internal fun SettingsPage(view: View, on: (Event) -> Unit) {
     }, {
         Part("This app") {
             TellRow("Theme and colours", "Light, dark, and eight accent colours", { on(Event.Go(Page.LOOK)) })
-            TellRow("What the launcher may do", if (choices.abilities.isEmpty()) "Nothing" else "${choices.abilities.size} of ${Ability.entries.size} things", { on(Event.Go(Page.LAUNCHER)) }) { Icon(Icons.wave, null, tint = LocalPalette.current.launcher) }
+            TellRow("What the launcher may do", if (choices.switches.isEmpty()) "Nothing" else "${choices.switches.size} of ${Ability.entries.size} things", { on(Event.Go(Page.LAUNCHER)) }) { Icon(Icons.wave, null, tint = LocalPalette.current.launcher) }
             TellRow("Debug log", if (choices.verbose) "Verbose: every step is noted" else "Share it when something fails", { on(Event.Go(Page.LOG)) })
         }
         UpdateChoice(choices, on)
