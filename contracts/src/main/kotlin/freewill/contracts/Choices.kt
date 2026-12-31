@@ -8,6 +8,9 @@ enum class Accent { GREEN, TEAL, BLUE, VIOLET, BERRY, RED, GOLD, SLATE }
 /** What the launcher may do here, each with a switch of its own. */
 enum class Ability { UNREAD, READ, DRAFT, SEND, SEND_MANY, MARK, DELETE, THEME }
 
+/** Whether the person is asked before the launcher's assistant reads messages here. */
+enum class AskToRead { EACH_TIME, ONCE_PER_CHAT, NEVER }
+
 /** Everything the person chose in settings. Conversations are named by [Talk.key]. */
 data class Choices(
     val theme: Theme = Theme.PHONE,
@@ -22,6 +25,9 @@ data class Choices(
     val sims: Map<String, Int> = emptyMap(),
     /** The conversations that come without a sound. */
     val quiet: Set<String> = emptySet(),
+    /** Whether the launcher may do anything here at all. While it may not, its switches keep their places. */
+    val forLauncher: Boolean = true,
+    val askToRead: AskToRead = AskToRead.ONCE_PER_CHAT,
     /** What the launcher may do. Nothing until the person says so. */
     val abilities: Set<Ability> = emptySet(),
     /** How many days back the launcher may look. */
@@ -33,4 +39,7 @@ data class Choices(
     val nextLook: Long = 0,
     /** Whether the debug log also has every small step. */
     val verbose: Boolean = false,
-)
+) {
+    /** All that is switched on for the launcher now. */
+    val switches: Set<Ability> get() = if (forLauncher) abilities else emptySet()
+}

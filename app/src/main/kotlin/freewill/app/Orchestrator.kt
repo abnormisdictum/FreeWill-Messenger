@@ -1,6 +1,5 @@
 package freewill.app
 
-import android.content.Context
 import android.net.Uri
 import android.os.Build
 import freewill.contracts.Choices
@@ -21,7 +20,6 @@ import freewill.contracts.Talk
 import freewill.contracts.View
 import freewill.contracts.Waiting
 import freewill.contracts.keyOf
-import freewill.door.LauncherDoor
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +35,7 @@ import kotlinx.coroutines.launch
  * The main app: it starts the modules, passes what the person does to the one that handles it, and shows
  * what goes wrong. It does nothing itself. Everything here runs one after the other, off the screen's thread.
  */
-class Orchestrator(private val context: Context, private val modules: Modules, private val view: MutableStateFlow<View>, private val post: PostDesk, private val screens: Screens) {
+class Orchestrator(private val modules: Modules, private val view: MutableStateFlow<View>, private val post: PostDesk, private val screens: Screens, private val news: NewsDesk) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val mail = MailDesk(modules, view, post, screens, ::choose)
     private val updates = UpdateKeeper(modules, view, ::choose)
@@ -59,7 +57,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     fun start() {
         // Before anything is drawn, so that nothing the person chooses meanwhile is lost.
         guarded { view.update { it.copy(choices = modules.choices()) } }
-        run { openDoor(view.value.choices) }
+        news.settled()
         run { kept() }
         run { modules.pictures.use { it.tidy(modules.drafts.use { drafts -> drafts.all() }.values.flatMap { draft -> draft.pieces }) } }
         run { modules.radio.use { it.tidy() } }
@@ -310,11 +308,8 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     private fun choose(choices: Choices) {
         modules.settings.use { it.write(choices) }
         view.update { it.copy(choices = choices) }
-        openDoor(choices)
+        news.settled()
     }
-
-    /** The door for the launcher is open while it may do anything at all. */
-    private fun openDoor(choices: Choices) = LauncherDoor.open(context, choices.abilities.isNotEmpty())
 
     // Writing.
 

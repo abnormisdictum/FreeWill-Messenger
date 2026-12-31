@@ -39,13 +39,16 @@ class Telling(private val zone: ZoneId = ZoneId.systemDefault()) {
         "text" to one.message.line.take(MOST_LETTERS), "at" to Instant.ofEpochMilli(one.message.at).atZone(zone).format(WHEN),
     ) + (if (one.message.pieces.isEmpty()) emptyMap() else mapOf("with" to one.message.pieces.joinToString { it.word.lowercase() })) + if (one.message.unread) mapOf("unread" to true) else emptyMap()
 
-    /** The one number that [said] means, and whose it is. Anything that isn't clear is refused with what to say instead, so that nothing goes to the wrong person. */
-    fun number(said: String, found: List<Person>, lately: List<String>, same: (String, String) -> Boolean): Pair<String, String> {
+    /**
+     * The one number that [said] means, and whose it is. Anything that isn't clear is refused with what to say instead, so that nothing goes to the wrong person.
+     * What else is in the contacts is only told to someone who [mayLook].
+     */
+    fun number(said: String, found: List<Person>, lately: List<String>, mayLook: Boolean, same: (String, String) -> Boolean): Pair<String, String> {
         if (canGetTexts(said) && said.count(Char::isDigit) >= LEAST_DIGITS) return said to said
-        val person = found.singleOrNull() ?: throw if (found.isEmpty()) Problem("There is nobody called “$said” in the contacts. Use their number.", Why.NOT_FOUND) else Problem("“$said” can be ${found.take(MOST_NAMED).joinToString(" or ") { it.name }}. Use the full name.", Why.BAD_REQUEST)
+        val person = found.singleOrNull() ?: throw if (found.isEmpty()) Problem("There is nobody called “$said” in the contacts. Use their number.", Why.NOT_FOUND) else Problem(if (mayLook) "“$said” can be ${found.take(MOST_NAMED).joinToString(" or ") { it.name }}. Use the full name." else "More than one person can be “$said”. Ask the user for the full name.", Why.BAD_REQUEST)
         val number = person.numbers.singleOrNull() ?: person.numbers.find { it.main } ?: lately.firstNotNullOfOrNull { last -> person.numbers.find { same(it.value, last) } }
             ?: person.numbers.filter { it.label.equals("Mobile", ignoreCase = true) }.singleOrNull()
-            ?: throw Problem("${person.name} has several numbers: ${person.numbers.joinToString { "${it.label} ${it.value}".trim() }}. Use the number.", Why.BAD_REQUEST)
+            ?: throw Problem(if (mayLook) "${person.name} has several numbers: ${person.numbers.joinToString { "${it.label} ${it.value}".trim() }}. Use the number." else "“$said” has several numbers. Ask the user for the right one.", Why.BAD_REQUEST)
         return number.value to person.name
     }
 

@@ -33,8 +33,9 @@ class ClearLogTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val app = RuntimeEnvironment.getApplication()
     private val view = MutableStateFlow(View())
-    private val modules = Modules(app, view) { _, _ -> Outcome("") }
-    private val orchestrator = Orchestrator(app, modules, view, PostDesk(modules), Screens(app))
+    private val news: NewsDesk = NewsDesk({ modules }) {}
+    private val modules: Modules by lazy { Modules(app, view, news) { _ -> Outcome("") } }
+    private val orchestrator = Orchestrator(modules, view, PostDesk(modules), Screens(app), news)
 
     /** The empty screen for the test isn't in the app itself. */
     init { shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java)) }

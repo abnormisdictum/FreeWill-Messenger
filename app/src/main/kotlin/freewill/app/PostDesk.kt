@@ -29,7 +29,7 @@ class PostDesk(private val modules: Modules) {
     private fun gone(all: List<Gone>) = Gone(all.flatMap { it.ids }, all.firstNotNullOfOrNull { it.problem })
 
     /** The SIM to send with: [wanted], or the one chosen for this conversation, or Android's. */
-    private fun simFor(numbers: List<String>, wanted: Int?, choices: Choices): Int {
+    fun simFor(numbers: List<String>, wanted: Int?, choices: Choices): Int {
         val sims = modules.sims.use { it.all() }
         val sim = sims.find { it.id == wanted } ?: sims.find { it.id == choices.sims[keyOf(numbers)] } ?: modules.sims.use { it.usual(sims) }
         if (sim == null && sims.size > 1) throw Problem("Android is set to ask which SIM to text with. Tap the SIM beside the message to choose one.", Why.BAD_REQUEST)

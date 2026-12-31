@@ -26,13 +26,13 @@ class ToolsTest {
     private fun found(id: Long, text: String, from: String = "+46701111111") = Found(Message(MessageId(false, id), 7, from, text, 0, Stage.ARRIVED, unread = true), Talk(7, listOf("+46701111111")))
 
     @Test fun `only what is switched on is there`() {
-        assertEquals(emptyList<String>(), Toolbox().on(emptySet()).map { it.name })
-        assertEquals(listOf("send_sms", "send_later"), Toolbox().on(setOf(Ability.SEND)).map { it.name })
-        assertEquals("every ability has a tool", Ability.entries.toSet(), Toolbox().on(Ability.entries.toSet()).map { it.ability }.toSet())
+        assertEquals(emptyList<String>(), Toolbox().on(emptySet(), 7).map { it.name })
+        assertEquals(listOf("send_sms", "send_later"), Toolbox().on(setOf(Ability.SEND), 7).map { it.name })
+        assertEquals("every ability has a tool", Ability.entries.toSet(), Toolbox().on(Ability.entries.toSet(), 7).map { it.ability }.toSet())
     }
 
-    /** The launcher asks for a yes only for what doesn't say that it looks alone. */
-    @Test fun `everything that sends or deletes needs a yes`() = Toolbox().on(setOf(Ability.SEND, Ability.SEND_MANY, Ability.DELETE)).forEach { assertFalse(it.name, it.looks) }
+    /** The person is asked for a yes each time only for what doesn't say that it looks alone. */
+    @Test fun `everything that sends or deletes needs a yes`() = Toolbox().on(setOf(Ability.SEND, Ability.SEND_MANY, Ability.DELETE), 7).forEach { assertFalse(it.name, it.looks) }
 
     @Test fun `says who wrote what`() {
         assertEquals("Sam Okafor: Hello", telling.messages(listOf(found(1, "Hello")), people, "none").sentence)
@@ -46,17 +46,27 @@ class ToolsTest {
     }
 
     @Test fun `takes the number written with last, or the mobile`() {
-        assertEquals("+4681234567" to "Sam Okafor", telling.number("Sam", listOf(sam), listOf("081234567"), same))
-        assertEquals("+46701111111" to "Sam Okafor", telling.number("Sam", listOf(sam), emptyList(), same))
-        assertEquals("112233" to "112233", telling.number("112233", emptyList(), emptyList(), same))
+        assertEquals("+4681234567" to "Sam Okafor", telling.number("Sam", listOf(sam), listOf("081234567"), true, same))
+        assertEquals("+46701111111" to "Sam Okafor", telling.number("Sam", listOf(sam), emptyList(), true, same))
+        assertEquals("112233" to "112233", telling.number("112233", emptyList(), emptyList(), true, same))
     }
 
     @Test fun `never guesses whom to write to`() {
-        fun why(said: String, found: List<Person>) = assertThrows(Problem::class.java) { telling.number(said, found, emptyList(), same) }.why
+        fun why(said: String, found: List<Person>) = assertThrows(Problem::class.java) { telling.number(said, found, emptyList(), true, same) }.why
         assertEquals(Why.NOT_FOUND, why("Bo", emptyList()))
         assertEquals(Why.BAD_REQUEST, why("Sam", listOf(sam, sam.copy(id = 2, name = "Sam Lind"))))
         assertEquals(Why.BAD_REQUEST, why("Sam", listOf(sam.copy(numbers = listOf(Number("1111111"), Number("2222222"))))))
     }
+
+    @Test fun `names nobody else to someone who may not look`() {
+        fun said(found: List<Person>, mayLook: Boolean) = assertThrows(Problem::class.java) { telling.number("Sam", found, emptyList(), mayLook, same) }.message
+        val two = listOf(sam, sam.copy(id = 2, name = "Sam Lind"))
+        val several = listOf(sam.copy(numbers = listOf(Number("1111111"), Number("2222222"))))
+        assertEquals(listOf(true, true), listOf("Lind" in said(two, true), "1111111" in said(several, true)))
+        assertEquals(listOf(false, false), listOf("Lind" in said(two, false), "1111111" in said(several, false)))
+    }
+
+    @Test fun `how far back it may look is a part of what is offered`() = assertFalse(Toolbox().on(setOf(Ability.READ), 7).map { it.about } == Toolbox().on(setOf(Ability.READ), 30).map { it.about })
 
     @Test fun `understands a time that is to come, and no other`() {
         val now = LocalDateTime.parse("2026-12-27T12:00").toInstant(ZoneOffset.UTC).toEpochMilli()

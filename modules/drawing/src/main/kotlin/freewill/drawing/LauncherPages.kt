@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import freewill.contracts.Ability
+import freewill.contracts.AskToRead
 import freewill.contracts.Event
 import freewill.contracts.Page
 import freewill.contracts.View
@@ -26,20 +27,29 @@ internal fun LauncherPage(view: View, on: (Event) -> Unit) {
     }
     SubPage("What the launcher may do", "Back", { on(Event.Back) }, {
         Small("What is off here is never named to your agent, so it can’t ask for it. What it may read goes to the AI that you chose in the launcher.")
+        SwitchRow("Let AI use this app", "One switch for everything here", choices.forLauncher, forLauncher = true) { on(Event.Choose(choices.copy(forLauncher = it))) }
+        if (!choices.forLauncher) {
+            Text("The launcher can’t do or see anything here. Your choices are kept for when you switch it on again.", style = Type.strong, color = LocalPalette.current.launcher)
+            return@SubPage
+        }
         Part("Look") {
             ability(Ability.UNREAD, "See unread texts", "Who wrote, and what", false)
             ability(Ability.READ, "Read and search texts", "Older ones too, as far back as you choose below", false)
         }
         Part("Do") {
-            ability(Ability.DRAFT, "Write drafts", "Put words in the message box. You press Send", false)
+            ability(Ability.DRAFT, "Write drafts", "Put words in the message box. You press Send", true)
             ability(Ability.SEND, "Send texts", "To one person, now or later", true)
             ability(Ability.SEND_MANY, "Send to several people", "Also to groups", true)
-            ability(Ability.MARK, "Mark as read", "After it read them to you", false)
+            ability(Ability.MARK, "Mark as read", "After it read them to you", true)
             ability(Ability.DELETE, "Delete texts", "Single ones, never a whole conversation", true)
         }
         Part("Theme") { ability(Ability.THEME, "Change the theme", "So that all your apps can match the launcher", false) }
     }, {
-        DropDown("How far back it may look", DAYS[choices.launcherDays] ?: "Last ${choices.launcherDays} days", DAYS.values.toList()) { on(Event.Choose(choices.copy(launcherDays = DAYS.keys.elementAt(it)))) }
+        if (choices.forLauncher) {
+            DropDown("How far back it may look", DAYS[choices.launcherDays] ?: "Last ${choices.launcherDays} days", DAYS.values.toList()) { on(Event.Choose(choices.copy(launcherDays = DAYS.keys.elementAt(it)))) }
+            DropDown("Ask me before the assistant reads", ASKING.getValue(choices.askToRead), ASKING.values.toList()) { on(Event.Choose(choices.copy(askToRead = ASKING.keys.elementAt(it)))) }
+            Small("Before it writes, sends, marks or deletes something, you are always asked.")
+        }
         TellRow("Hidden conversations", view.talks.orEmpty().filter { it.key in choices.secret }.joinToString { view.people.name(it.numbers) }.ifEmpty { "None" }, { on(Event.Go(Page.SECRET)) })
         TellRow("What it did", "", { on(Event.Go(Page.DEEDS)) })
         Small("Login codes and hidden conversations are never given to the launcher, whatever is on here. Only while your phone is unlocked, and only Alfodr Launcher. The launcher’s own “Read texts” sees everything, so switch that off too.")
@@ -48,6 +58,8 @@ internal fun LauncherPage(view: View, on: (Event) -> Unit) {
 
 /** How far back the launcher may look, in days and in words. */
 private val DAYS = mapOf(1 to "Last day", 7 to "Last 7 days", 30 to "Last 30 days", 90 to "Last 90 days", 365 to "Last year")
+
+private val ASKING = mapOf(AskToRead.EACH_TIME to "Every time", AskToRead.ONCE_PER_CHAT to "Once per chat", AskToRead.NEVER to "Never")
 
 /** The conversations, each with a switch that keeps it from the launcher. */
 @Composable

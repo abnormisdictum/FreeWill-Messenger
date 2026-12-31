@@ -17,6 +17,8 @@ class SettingsHandler(context: Context) {
         ownNumber = store.getString("ownNumber", null).orEmpty(),
         sims = lines("sims").mapNotNull { line -> line.substringAfter(' ').toIntOrNull()?.let { line.substringBefore(' ') to it } }.toMap(),
         quiet = lines("quiet"),
+        forLauncher = store.getBoolean("forLauncher", USUAL.forLauncher),
+        askToRead = one("askToRead", USUAL.askToRead),
         abilities = lines("abilities").mapNotNull { name -> Ability.entries.find { it.name == name } }.toSet(),
         launcherDays = store.getInt("launcherDays", USUAL.launcherDays),
         secret = lines("secret"),
@@ -33,6 +35,8 @@ class SettingsHandler(context: Context) {
         putString("ownNumber", choices.ownNumber)
         putStringSet("sims", choices.sims.map { (key, sim) -> "$key $sim" }.toSet())
         putStringSet("quiet", choices.quiet)
+        putBoolean("forLauncher", choices.forLauncher)
+        putString("askToRead", choices.askToRead.name)
         putStringSet("abilities", choices.abilities.map { it.name }.toSet())
         putInt("launcherDays", choices.launcherDays)
         putStringSet("secret", choices.secret)
